@@ -32,11 +32,24 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
+    }
+}
+
+val robolectricAndroid = configurations.create("robolectricAndroid") { isTransitive = false }
+
+tasks.withType<Test>().configureEach {
+    val androidJar = files(robolectricAndroid)
+    inputs.files(androidJar)
+    jvmArgumentProviders.add {
+        listOf("-Drobolectric.offline=true", "-Drobolectric.dependency.dir=${androidJar.singleFile.parent}")
     }
 }
 
@@ -49,11 +62,15 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    robolectricAndroid(libs.robolectric.android)
 }
