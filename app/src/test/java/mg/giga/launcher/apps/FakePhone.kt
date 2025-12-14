@@ -31,4 +31,13 @@ class FakePhone(context: Context) {
         icon?.let { packageManager.addActivityIcon(mainActivity, it) }
         return mainActivity.toAppId()
     }
+
+    fun installDefaultDialer(packageName: String, appName: String, icon: Drawable? = null): AppId {
+        val dialerId = install(packageName, appName, icon)
+        packageManager.addIntentFilterForActivity(
+            checkNotNull(dialerId.toComponentName()),
+            IntentFilter(Intent.ACTION_DIAL).apply { addCategory(Intent.CATEGORY_DEFAULT) },
+        )
+        return dialerId
+    }
 }
