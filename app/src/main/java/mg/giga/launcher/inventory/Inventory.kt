@@ -60,7 +60,7 @@ data class Inventory(
         copy(slots = updatedSlots.fitToFullPages())
 }
 
-private fun List<AppId?>.fitToFullPages(): List<AppId?> {
+internal fun List<AppId?>.fitToFullPages(): List<AppId?> {
     val lastUsedSlotIndex = indexOfLast { it != null }.coerceAtLeast(0)
     val pageCount = lastUsedSlotIndex / SLOTS_PER_PAGE + 1
     return List(pageCount * SLOTS_PER_PAGE) { slotIndex -> getOrNull(slotIndex) }
