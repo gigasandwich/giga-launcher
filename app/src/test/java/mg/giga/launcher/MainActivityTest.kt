@@ -1,20 +1,61 @@
 package mg.giga.launcher
 
+import android.app.Application
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import mg.giga.launcher.apps.FakePhone
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
+    private val application = ApplicationProvider.getApplicationContext<Application>()
+    private val installDialer = object : ExternalResource() {
+        override fun before() {
+            FakePhone(application).installDefaultDialer("org.dialer", "Phone", ColorDrawable(Color.GREEN))
+        }
+    }
+    private val screen = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val screen = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(installDialer).around(screen)
 
     @Test
-    fun `the app starts`() {
-        screen.onNodeWithText("giga-launcher").assertIsDisplayed()
+    fun `phone is carried on first start and equip opens it`() {
+        tapPhone()
+        screen.onNodeWithText("Equip").performClick()
+
+        assertEquals("org.dialer", shadowOf(application).nextStartedActivity.component?.packageName)
+    }
+
+    @Test
+    fun `a dropped item comes back with undo`() {
+        tapPhone()
+        screen.onNodeWithText("Drop").performClick()
+        screen.onNodeWithContentDescription("Slot 1, empty").assertIsDisplayed()
+
+        screen.onNodeWithText("Undo").performClick()
+
+        screen.onNodeWithContentDescription("Slot 1, Phone").assertIsDisplayed()
+    }
+
+    private fun tapPhone() {
+        screen.waitUntilAtLeastOneExists(hasContentDescription("Slot 1, Phone"), timeoutMillis = 5_000)
+        screen.onNodeWithContentDescription("Slot 1, Phone").performClick()
     }
 }

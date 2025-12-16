@@ -6,15 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
+import androidx.activity.viewModels
+import mg.giga.launcher.home.HomeViewModel
 import mg.giga.launcher.ui.theme.GigalauncherTheme
 
 class MainActivity : ComponentActivity() {
+    private val appContainer by lazy { AppContainer(applicationContext) }
+    private val homeViewModel: HomeViewModel by viewModels { appContainer.homeViewModelFactory }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -23,12 +22,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             GigalauncherTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                ) {
-                    Text(text = "giga-launcher", modifier = Modifier.safeDrawingPadding())
-                }
+                LauncherContent(homeViewModel, appContainer.appIconLoader)
             }
         }
     }
