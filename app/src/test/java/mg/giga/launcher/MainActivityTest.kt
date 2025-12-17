@@ -3,6 +3,7 @@ package mg.giga.launcher
 import android.app.Application
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.provider.Settings
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -60,6 +61,13 @@ class MainActivityTest {
         screen.onNodeWithText("Close").performClick()
 
         screen.onNodeWithText("Condition").assertIsDisplayed()
+    }
+
+    @Test
+    fun `exit lets the user choose another home app`() {
+        screen.onNodeWithText("Exit").performClick()
+
+        assertEquals(Settings.ACTION_HOME_SETTINGS, shadowOf(application).nextStartedActivity.action)
     }
 
     private fun tapPhone() {

@@ -28,6 +28,7 @@ data class HomeActions(
     val onUndoDrop: () -> Unit,
     val onCancelMove: () -> Unit,
     val onOpenStorage: () -> Unit,
+    val onExit: () -> Unit,
 )
 
 @Composable
@@ -66,7 +67,10 @@ fun HomeScreen(
             canUndoDrop = uiState.selectedAppId == null && uiState.inventory.lastDroppedItem != null,
             onUndoDrop = actions.onUndoDrop,
         )
-        MetalButton(text = "Storage", onClick = actions.onOpenStorage, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetalButton(text = "Storage", onClick = actions.onOpenStorage, modifier = Modifier.weight(1f))
+            MetalButton(text = "Exit", onClick = actions.onExit, modifier = Modifier.weight(1f))
+        }
     }
 }
 

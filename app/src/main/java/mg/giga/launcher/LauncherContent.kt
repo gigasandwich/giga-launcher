@@ -15,12 +15,17 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mg.giga.launcher.apps.AppIconLoader
 import mg.giga.launcher.home.HomeActions
+import mg.giga.launcher.home.HomeAppChooser
 import mg.giga.launcher.home.HomeScreen
 import mg.giga.launcher.home.HomeViewModel
 import mg.giga.launcher.storage.StorageScreen
 
 @Composable
-fun LauncherContent(homeViewModel: HomeViewModel, iconLoader: AppIconLoader) {
+fun LauncherContent(
+    homeViewModel: HomeViewModel,
+    iconLoader: AppIconLoader,
+    homeAppChooser: HomeAppChooser,
+) {
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     var isStorageOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -57,6 +62,7 @@ fun LauncherContent(homeViewModel: HomeViewModel, iconLoader: AppIconLoader) {
                         homeViewModel.clearSelection()
                         isStorageOpen = true
                     },
+                    onExit = homeAppChooser::open,
                 ),
                 modifier = Modifier.safeDrawingPadding(),
             )
