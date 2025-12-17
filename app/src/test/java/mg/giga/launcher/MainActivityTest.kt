@@ -54,6 +54,14 @@ class MainActivityTest {
         screen.onNodeWithContentDescription("Slot 1, Phone").assertIsDisplayed()
     }
 
+    @Test
+    fun `storage opens and closes`() {
+        screen.onNodeWithText("Storage").performClick()
+        screen.onNodeWithText("Close").performClick()
+
+        screen.onNodeWithText("Condition").assertIsDisplayed()
+    }
+
     private fun tapPhone() {
         screen.waitUntilAtLeastOneExists(hasContentDescription("Slot 1, Phone"), timeoutMillis = 5_000)
         screen.onNodeWithContentDescription("Slot 1, Phone").performClick()
