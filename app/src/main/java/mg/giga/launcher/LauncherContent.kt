@@ -30,8 +30,8 @@ fun LauncherContent(
     var isStorageOpen by rememberSaveable { mutableStateOf(false) }
 
     LifecycleStartEffect(homeViewModel) {
-        homeViewModel.refreshInstalledApps()
-        onStopOrDispose { }
+        homeViewModel.onScreenShown()
+        onStopOrDispose { homeViewModel.onScreenHidden() }
     }
     BackHandler {
         if (isStorageOpen) isStorageOpen = false else homeViewModel.clearSelection()

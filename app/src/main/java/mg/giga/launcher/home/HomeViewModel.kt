@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,13 +30,23 @@ class HomeViewModel(
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = mutableUiState.asStateFlow()
+    private var batteryJob: Job? = null
 
     init {
         viewModelScope.launch { loadInventory() }
-        viewModelScope.launch { followBattery() }
     }
 
-    fun refreshInstalledApps() {
+    fun onScreenShown() {
+        refreshInstalledApps()
+        batteryJob?.cancel()
+        batteryJob = viewModelScope.launch { followBattery() }
+    }
+
+    fun onScreenHidden() {
+        batteryJob?.cancel()
+    }
+
+    private fun refreshInstalledApps() {
         viewModelScope.launch {
             val installedApps = findInstalledApps()
             mutableUiState.update { it.copy(installedApps = installedApps) }

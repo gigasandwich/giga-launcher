@@ -146,10 +146,24 @@ class HomeViewModelTest {
     @Test
     fun `battery changes reach the screen`() {
         val viewModel = createViewModel()
+        viewModel.onScreenShown()
 
         battery.value = 12
 
         assertEquals(12, viewModel.uiState.value.batteryPercentage)
+    }
+
+    @Test
+    fun `battery is only followed while the screen is visible`() {
+        val viewModel = createViewModel()
+        assertEquals(0, battery.subscriptionCount.value)
+
+        viewModel.onScreenShown()
+        viewModel.onScreenShown()
+        assertEquals(1, battery.subscriptionCount.value)
+
+        viewModel.onScreenHidden()
+        assertEquals(0, battery.subscriptionCount.value)
     }
 
     private fun createViewModel(
