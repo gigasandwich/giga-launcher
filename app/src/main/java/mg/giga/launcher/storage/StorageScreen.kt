@@ -34,7 +34,6 @@ import mg.giga.launcher.apps.matching
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.ui.components.AppIcon
 import mg.giga.launcher.ui.components.MetalButton
-import mg.giga.launcher.ui.components.metalFrame
 import mg.giga.launcher.ui.theme.LocalPalette
 
 @Composable
@@ -48,14 +47,15 @@ fun StorageScreen(
 ) {
     var searchText by rememberSaveable { mutableStateOf("") }
     val matchingApps = installedApps.matching(searchText)
+    val palette = LocalPalette.current
 
     Column(modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = "Storage", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(text = "Storage", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
             MetalButton(text = "Close", onClick = onClose)
         }
         SearchField(searchText = searchText, onSearchTextChanged = { searchText = it })
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().metalFrame().padding(8.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().border(2.dp, palette.darkCase).background(palette.darkPanel).padding(6.dp)) {
             if (matchingApps.isEmpty()) {
                 item { Text(text = "No app found.", modifier = Modifier.padding(8.dp)) }
             }

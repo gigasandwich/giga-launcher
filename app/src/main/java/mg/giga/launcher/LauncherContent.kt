@@ -19,6 +19,7 @@ import mg.giga.launcher.home.HomeAppChooser
 import mg.giga.launcher.home.HomeScreen
 import mg.giga.launcher.home.HomeViewModel
 import mg.giga.launcher.storage.StorageScreen
+import mg.giga.launcher.ui.components.televisionScanlines
 
 @Composable
 fun LauncherContent(
@@ -37,7 +38,7 @@ fun LauncherContent(
         if (isStorageOpen) isStorageOpen = false else homeViewModel.clearSelection()
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = Modifier.fillMaxSize().televisionScanlines(), color = MaterialTheme.colorScheme.background) {
         if (isStorageOpen) {
             StorageScreen(
                 installedApps = uiState.installedApps,

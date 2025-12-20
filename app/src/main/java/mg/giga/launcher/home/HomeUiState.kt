@@ -17,5 +17,8 @@ data class HomeUiState(
     val selectedAppId: AppId?
         get() = selectedSlotIndex?.let { slotIndex -> inventory.slots.getOrNull(slotIndex) }
 
+    val pictureAppId: AppId?
+        get() = selectedAppId ?: inventory.lastDroppedItem?.appId
+
     fun findAppName(appId: AppId): String? = installedApps.firstOrNull { it.id == appId }?.name
 }

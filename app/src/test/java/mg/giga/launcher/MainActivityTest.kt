@@ -60,7 +60,7 @@ class MainActivityTest {
         screen.onNodeWithText("Storage").performClick()
         screen.onNodeWithText("Close").performClick()
 
-        screen.onNodeWithText("Condition").assertIsDisplayed()
+        screen.onNodeWithText("Last used").assertIsDisplayed()
     }
 
     @Test
