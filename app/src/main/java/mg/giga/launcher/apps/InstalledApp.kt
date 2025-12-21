@@ -1,11 +1,13 @@
 package mg.giga.launcher.apps
 
 import java.text.Collator
+import kotlinx.serialization.Serializable
 
+@Serializable
 @JvmInline
 value class AppId(val value: String)
 
-data class InstalledApp(val id: AppId, val name: String)
+data class InstalledApp(val id: AppId, val name: String, val category: String? = null)
 
 fun List<InstalledApp>.sortedByName(): List<InstalledApp> {
     val languageAwareCollator = Collator.getInstance()
