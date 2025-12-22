@@ -2,6 +2,7 @@ package mg.giga.launcher.apps
 
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 
@@ -12,6 +13,7 @@ interface AppCatalog {
 class PackageManagerAppCatalog(
     private val packageManager: PackageManager,
     private val launcherPackageName: String,
+    private val findCategoryTitle: (ApplicationInfo?) -> String? = { null },
 ) : AppCatalog {
     override fun findInstalledApps(): List<InstalledApp> {
         val openableActivities = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -25,5 +27,6 @@ class PackageManagerAppCatalog(
     private fun ResolveInfo.toInstalledApp() = InstalledApp(
         id = ComponentName(activityInfo.packageName, activityInfo.name).toAppId(),
         name = loadLabel(packageManager).toString(),
+        category = findCategoryTitle(activityInfo.applicationInfo),
     )
 }
