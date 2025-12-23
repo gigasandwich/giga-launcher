@@ -2,10 +2,10 @@ package mg.giga.launcher.apps
 
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import mg.giga.launcher.icons.IconEffect
-import mg.giga.launcher.icons.PixelImage
+import mg.giga.launcher.pictures.toBitmap
+import mg.giga.launcher.pictures.toPixelImage
 
 fun interface AppIconLoader {
     fun loadIcon(appId: AppId): Bitmap?
@@ -25,15 +25,5 @@ class PackageManagerAppIconLoader(
         } catch (_: PackageManager.NameNotFoundException) {
             null
         }
-    }
-
-    private fun Bitmap.toPixelImage(): PixelImage {
-        val argbColors = IntArray(width * height)
-        getPixels(argbColors, 0, width, 0, 0, width, height)
-        return PixelImage(argbColors, sideLength = width)
-    }
-
-    private fun PixelImage.toBitmap(): Bitmap = createBitmap(sideLength, sideLength).also { bitmap ->
-        bitmap.setPixels(argbColors, 0, sideLength, 0, 0, sideLength, sideLength)
     }
 }
