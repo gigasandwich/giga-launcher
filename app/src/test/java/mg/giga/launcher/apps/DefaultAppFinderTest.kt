@@ -8,25 +8,23 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class DefaultAppsStarterFinderTest {
+class DefaultAppFinderTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val phone = FakePhone(context)
-    private val starterAppFinder = DefaultAppsStarterFinder(context.packageManager)
+    private val defaultAppFinder = DefaultAppFinder(context.packageManager)
 
     @Test
-    fun `the default phone app is a starter app`() {
+    fun `the default dialer has the phone role and is a starter app`() {
         val dialerId = phone.installDefaultDialer("org.dialer", "Phone")
         val mapsId = phone.install("org.maps", "Maps")
+        val installedApps = listOf(InstalledApp(mapsId, "Maps"), InstalledApp(dialerId, "Phone"))
 
-        val starterApps = starterAppFinder.findStarterApps(
-            listOf(InstalledApp(mapsId, "Maps"), InstalledApp(dialerId, "Phone")),
-        )
-
-        assertEquals(listOf(dialerId), starterApps)
+        assertEquals(mapOf(AppRole.Phone to dialerId), defaultAppFinder.findRoleApps(installedApps))
+        assertEquals(listOf(dialerId), defaultAppFinder.findStarterApps(installedApps))
     }
 
     @Test
     fun `a phone without default apps has no starter apps`() {
-        assertEquals(emptyList<AppId>(), starterAppFinder.findStarterApps(emptyList()))
+        assertEquals(emptyList<AppId>(), defaultAppFinder.findStarterApps(emptyList()))
     }
 }

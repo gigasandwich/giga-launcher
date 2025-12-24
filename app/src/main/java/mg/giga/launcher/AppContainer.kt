@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import mg.giga.launcher.apps.AppIconLoader
-import mg.giga.launcher.apps.DefaultAppsStarterFinder
+import mg.giga.launcher.apps.DefaultAppFinder
 import mg.giga.launcher.apps.IntentAppOpener
 import mg.giga.launcher.apps.PackageManagerAppCatalog
 import mg.giga.launcher.apps.PackageManagerAppIconLoader
@@ -29,7 +29,7 @@ class AppContainer(private val applicationContext: Context) {
         initializer {
             HomeViewModel(
                 appCatalog = PackageManagerAppCatalog(packageManager, applicationContext.packageName),
-                starterAppFinder = DefaultAppsStarterFinder(packageManager),
+                starterAppFinder = DefaultAppFinder(packageManager),
                 appOpener = IntentAppOpener(applicationContext),
                 inventoryRepository = DataStoreInventoryRepository(applicationContext.launcherDataStore),
                 batteryMonitor = BroadcastBatteryMonitor(applicationContext),
