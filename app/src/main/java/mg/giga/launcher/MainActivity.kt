@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             GigalauncherTheme {
-                LauncherContent(homeViewModel, appContainer.appIconLoader, appContainer.homeAppChooser)
+                LauncherContent(homeViewModel, appContainer.appIconLoader, appContainer.launcherSwitcher)
             }
         }
     }

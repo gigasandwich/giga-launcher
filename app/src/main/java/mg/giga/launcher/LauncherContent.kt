@@ -14,8 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mg.giga.launcher.apps.AppIconLoader
+import mg.giga.launcher.apps.LauncherSwitcher
 import mg.giga.launcher.home.HomeActions
-import mg.giga.launcher.home.HomeAppChooser
 import mg.giga.launcher.home.HomeScreen
 import mg.giga.launcher.home.HomeViewModel
 import mg.giga.launcher.storage.StorageScreen
@@ -25,7 +25,7 @@ import mg.giga.launcher.ui.components.televisionScanlines
 fun LauncherContent(
     homeViewModel: HomeViewModel,
     iconLoader: AppIconLoader,
-    homeAppChooser: HomeAppChooser,
+    launcherSwitcher: LauncherSwitcher,
 ) {
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     var isStorageOpen by rememberSaveable { mutableStateOf(false) }
@@ -63,7 +63,7 @@ fun LauncherContent(
                         homeViewModel.clearSelection()
                         isStorageOpen = true
                     },
-                    onExit = homeAppChooser::open,
+                    onExit = { launcherSwitcher.switchTo(null) },
                 ),
                 modifier = Modifier.safeDrawingPadding(),
             )

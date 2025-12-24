@@ -40,4 +40,16 @@ class FakePhone(context: Context) {
         )
         return dialerId
     }
+
+    fun installLauncher(packageName: String, appName: String): AppId {
+        val launcherId = install(packageName, appName)
+        packageManager.addIntentFilterForActivity(
+            checkNotNull(launcherId.toComponentName()),
+            IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                addCategory(Intent.CATEGORY_DEFAULT)
+            },
+        )
+        return launcherId
+    }
 }
