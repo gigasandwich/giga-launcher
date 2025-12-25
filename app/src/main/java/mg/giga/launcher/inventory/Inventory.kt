@@ -22,6 +22,11 @@ data class Inventory(
         return placeItem(appId, slotIndex = if (hasEmptySlot) firstEmptySlotIndex else slots.size)
     }
 
+    fun pickUp(appId: AppId, targetSlotIndex: Int): Inventory {
+        val isTargetFree = slots.getOrNull(targetSlotIndex) == null
+        return if (isTargetFree && !isCarrying(appId)) placeItem(appId, targetSlotIndex) else pickUp(appId)
+    }
+
     fun drop(slotIndex: Int): Inventory {
         val droppedAppId = slots.getOrNull(slotIndex) ?: return this
         return withSlots(slots.replaceAt(slotIndex, null))

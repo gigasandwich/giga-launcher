@@ -106,4 +106,21 @@ class InventoryTest {
 
     private fun inventoryOf(appIds: List<AppId>): Inventory =
         appIds.fold(Inventory()) { inventory, appId -> inventory.pickUp(appId) }
+
+    @Test
+    fun `an app can be picked up into a chosen slot`() {
+        val flashlight = AppId("flashlight")
+
+        assertEquals(flashlight, Inventory().pickUp(flashlight, targetSlotIndex = 4).slots[4])
+    }
+
+    @Test
+    fun `a slot that is taken is never overwritten`() {
+        val radio = AppId("radio")
+        val flashlight = AppId("flashlight")
+
+        val inventory = Inventory().pickUp(radio).pickUp(flashlight, targetSlotIndex = 0)
+
+        assertEquals(listOf(radio, flashlight), inventory.slots.take(2))
+    }
 }
