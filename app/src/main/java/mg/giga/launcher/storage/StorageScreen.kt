@@ -23,9 +23,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mg.giga.launcher.apps.AppId
+import mg.giga.launcher.combos.Combo
+import mg.giga.launcher.combos.ItemPair
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
+import mg.giga.launcher.navigation.LauncherScreen
+import mg.giga.launcher.navigation.StorageTab
 import mg.giga.launcher.ui.components.Choice
 import mg.giga.launcher.ui.components.ChoiceButtons
 import mg.giga.launcher.ui.components.ItemImage
@@ -37,18 +41,27 @@ import mg.giga.launcher.ui.theme.LocalPalette
 
 data class StorageActions(
     val onPickUp: (AppId) -> Unit = {},
+    val onTabChosen: (StorageTab) -> Unit = {},
+    val onComboSaved: (ItemPair, List<AppId>) -> String = { _, _ -> "" },
+    val onComboDeleted: (Combo) -> Unit = {},
     val onClose: () -> Unit = {},
 )
 
 @Composable
 fun StorageScreen(
+    screen: LauncherScreen.Storage,
     items: List<Item>,
     inventory: Inventory,
+    combos: List<Combo>,
     actions: StorageActions,
     modifier: Modifier = Modifier,
 ) {
     ScreenFrame(title = "Storage", modifier = modifier) {
-        StoredItems(items, inventory, actions)
+        ChoiceButtons(StorageTab.entries.map { Choice(it, it.name) }, screen.tab, actions.onTabChosen)
+        when (screen.tab) {
+            StorageTab.Apps -> StoredItems(items, inventory, actions)
+            StorageTab.Combos -> CombosTab(items, combos, actions.onComboSaved, actions.onComboDeleted)
+        }
         MetalButton("Back", actions.onClose, Modifier.fillMaxWidth())
     }
 }

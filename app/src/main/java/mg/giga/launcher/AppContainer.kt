@@ -65,7 +65,7 @@ class AppContainer(private val applicationContext: Context) {
     )
     val homeAppChooser: HomeAppChooser = SettingsHomeAppChooser(applicationContext)
     val launcherSwitcher: LauncherSwitcher = HomeIntentLauncherSwitcher(applicationContext, homeAppChooser)
-    val storageKeeper = StorageKeeper(inventory, navigator)
+    val storageKeeper = StorageKeeper(inventory, settings, itemCatalog, navigator)
 
     private val itemLauncher = ItemLauncher(
         itemOpener = ItemOpener(

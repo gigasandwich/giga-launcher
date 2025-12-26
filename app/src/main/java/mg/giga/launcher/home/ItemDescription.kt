@@ -23,5 +23,6 @@ private fun describeSelectedItem(uiState: HomeUiState): ItemDescription {
     return when (uiState.slotMode) {
         SlotMode.Selecting -> ItemDescription(item.name, item.description)
         SlotMode.Moving -> ItemDescription("Tap a slot for ${item.name}.", "You can also hold and drag items.")
+        SlotMode.Combining -> ItemDescription("Combine ${item.name} with what?")
     }
 }

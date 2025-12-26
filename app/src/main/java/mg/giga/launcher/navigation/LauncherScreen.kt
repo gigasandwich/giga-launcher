@@ -6,5 +6,8 @@ sealed interface LauncherScreen {
 
     data class Storage(
         val targetSlotIndex: Int? = null,
+        val tab: StorageTab = StorageTab.Apps,
     ) : LauncherScreen
 }
+
+enum class StorageTab { Apps, Combos }

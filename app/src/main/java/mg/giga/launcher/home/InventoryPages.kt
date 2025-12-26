@@ -43,6 +43,7 @@ import mg.giga.launcher.ui.components.sunkenScreen
 import mg.giga.launcher.ui.theme.LocalPalette
 
 private val PICTURE_SIZE = 66.dp
+private val COMBINING_COLOR = Color(0xFF33E04A)
 
 @Composable
 fun InventoryPages(
@@ -161,6 +162,7 @@ private fun InventoryPage(
 private fun findHighlightColor(slotIndex: Int, uiState: HomeUiState, dragState: ItemDragState): Color? = when {
     slotIndex == dragState.targetSlotIndex -> LocalPalette.current.lightCase
     slotIndex != uiState.selectedSlotIndex -> null
+    uiState.slotMode == SlotMode.Combining -> COMBINING_COLOR
     else -> LocalPalette.current.accent
 }
 

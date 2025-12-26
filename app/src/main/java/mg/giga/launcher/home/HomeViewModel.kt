@@ -7,11 +7,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import mg.giga.launcher.battery.BatteryMonitor
+import mg.giga.launcher.combos.CombinationResult
+import mg.giga.launcher.combos.ComboRules
+import mg.giga.launcher.combos.ItemPair
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.navigation.LauncherScreen
@@ -25,7 +29,7 @@ import mg.giga.launcher.state.SavedState
 class HomeViewModel(
     private val itemCatalog: ItemCatalog,
     private val inventory: SavedState<Inventory>,
-    settings: SavedState<LauncherSettings>,
+    private val settings: SavedState<LauncherSettings>,
     private val itemLauncher: ItemLauncher,
     private val messageBoard: MessageBoard,
     private val batteryMonitor: BatteryMonitor,
@@ -65,6 +69,7 @@ class HomeViewModel(
         val isSlotEmpty = currentState.inventory.slots.getOrNull(slotIndex) == null
         when {
             selectedSlotIndex != null && currentState.slotMode == SlotMode.Moving -> moveItem(selectedSlotIndex, slotIndex)
+            currentState.slotMode == SlotMode.Combining -> combineSelectedItemWith(slotIndex)
             isSlotEmpty -> openStorageFor(slotIndex)
             selectedSlotIndex == slotIndex -> clearSelection()
             else -> selectSlot(slotIndex)
@@ -97,6 +102,8 @@ class HomeViewModel(
 
     fun startMovingSelectedItem() = startMode(SlotMode.Moving)
 
+    fun startCombiningSelectedItem() = startMode(SlotMode.Combining)
+
     fun dropSelectedItem() {
         val slotIndex = uiState.value.selectedSlotIndex ?: return
         clearSelection()
@@ -108,6 +115,21 @@ class HomeViewModel(
     fun moveItem(fromSlotIndex: Int, toSlotIndex: Int) {
         selectSlot(null)
         inventory.change { it.swapSlots(fromSlotIndex, toSlotIndex) }
+    }
+
+    private fun combineSelectedItemWith(slotIndex: Int) {
+        val currentState = uiState.value
+        val firstItemId = currentState.selectedItemId
+        val secondItemId = currentState.inventory.slots.getOrNull(slotIndex)
+        clearSelection()
+        if (firstItemId == null || secondItemId == null || firstItemId == secondItemId) return
+
+        val comboRules = ComboRules(currentState.items, settings.value.value?.combos.orEmpty())
+        when (val result = comboRules.combine(ItemPair(firstItemId, secondItemId))) {
+            is CombinationResult.Opens -> result.items.forEach(itemLauncher::launch)
+            CombinationResult.DoesNotFit -> messageBoard.show("These two do not fit together.")
+            CombinationResult.NeedsCode -> messageBoard.show("One of those is locked.")
+        }
     }
 
     private fun openStorageFor(slotIndex: Int) {

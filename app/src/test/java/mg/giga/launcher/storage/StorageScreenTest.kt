@@ -11,6 +11,7 @@ import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Hiding
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
+import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.ui.theme.GigalauncherTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -72,11 +73,13 @@ class StorageScreenTest {
         screen.onNodeWithText("Secret").assertDoesNotExist()
     }
 
-    private fun showStorage() = screen.setContent {
+    private fun showStorage(openedScreen: LauncherScreen.Storage = LauncherScreen.Storage()) = screen.setContent {
         GigalauncherTheme {
             StorageScreen(
+                screen = openedScreen,
                 items = listOf(camera, maps, secret),
                 inventory = Inventory().pickUp(camera.id),
+                combos = emptyList(),
                 actions = StorageActions(onPickUp = pickedUpApps::add),
             )
         }

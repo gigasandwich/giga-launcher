@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import mg.giga.launcher.combos.Combo
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.state.LauncherFixture
@@ -106,6 +107,30 @@ class HomeViewModelTest {
 
         viewModel.undoDrop()
         assertEquals(launcher.phone, uiState.inventory.slots[0])
+    }
+
+    @Test
+    fun `combining two items opens what the user chose`() {
+        launcher.settings.change {
+            it.copy(combos = listOf(Combo(launcher.phone, launcher.camera, listOf(launcher.maps))))
+        }
+        viewModel.tapSlot(0)
+        viewModel.startCombiningSelectedItem()
+
+        viewModel.tapSlot(1)
+
+        assertEquals(listOf(launcher.maps), launcher.openedApps)
+        assertEquals(SlotMode.Selecting, uiState.slotMode)
+    }
+
+    @Test
+    fun `two items without a combo don't fit`() {
+        viewModel.tapSlot(0)
+        viewModel.startCombiningSelectedItem()
+
+        viewModel.tapSlot(1)
+
+        assertEquals("These two do not fit together.", uiState.message)
     }
 
     @Test

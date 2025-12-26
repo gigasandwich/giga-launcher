@@ -56,8 +56,10 @@ fun LauncherContent(
                 when (val screen = openScreens.last()) {
                     LauncherScreen.Home -> HomeScreen(uiState, createHomeActions(appContainer, homeViewModel), screenModifier)
                     is LauncherScreen.Storage -> StorageScreen(
+                        screen = screen,
                         items = uiState.items,
                         inventory = uiState.inventory,
+                        combos = settings.combos,
                         actions = createStorageActions(appContainer, screen),
                         modifier = screenModifier,
                     )
@@ -71,6 +73,7 @@ private fun createHomeActions(appContainer: AppContainer, homeViewModel: HomeVie
     onSlotTapped = homeViewModel::tapSlot,
     onItemMoved = homeViewModel::moveItem,
     onEquip = homeViewModel::equipSelectedItem,
+    onCombine = homeViewModel::startCombiningSelectedItem,
     onMove = homeViewModel::startMovingSelectedItem,
     onDrop = homeViewModel::dropSelectedItem,
     onUndoDrop = homeViewModel::undoDrop,
@@ -86,6 +89,9 @@ private fun createStorageActions(appContainer: AppContainer, screen: LauncherScr
     val navigator = appContainer.navigator
     return StorageActions(
         onPickUp = { itemId -> appContainer.storageKeeper.pickUp(itemId, screen.targetSlotIndex) },
+        onTabChosen = { tab -> navigator.replaceCurrent(screen.copy(tab = tab)) },
+        onComboSaved = appContainer.storageKeeper::saveCombo,
+        onComboDeleted = appContainer.storageKeeper::deleteCombo,
         onClose = navigator::goHome,
     )
 }

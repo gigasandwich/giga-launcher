@@ -6,7 +6,7 @@ import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.findItem
 import mg.giga.launcher.settings.LauncherSettings
 
-enum class SlotMode { Selecting, Moving }
+enum class SlotMode { Selecting, Moving, Combining }
 
 data class HomeUiState(
     val items: List<Item> = emptyList(),
