@@ -26,6 +26,8 @@ import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
+import mg.giga.launcher.ui.components.Choice
+import mg.giga.launcher.ui.components.ChoiceButtons
 import mg.giga.launcher.ui.components.ItemImage
 import mg.giga.launcher.ui.components.LauncherTextField
 import mg.giga.launcher.ui.components.MetalButton
@@ -54,11 +56,14 @@ fun StorageScreen(
 @Composable
 private fun ColumnScope.StoredItems(items: List<Item>, inventory: Inventory, actions: StorageActions) {
     var searchText by rememberSaveable { mutableStateOf("") }
-    val foundItems = items
-        .filter { !it.isHidden && it.name.contains(searchText.trim(), ignoreCase = true) }
-        .sortedBy { it.name.lowercase() }
+    var letterGroup by rememberSaveable { mutableStateOf(LetterGroup.All) }
+    val isSearching = searchText.isNotBlank()
+    val foundItems = items.filterNot { it.isHidden }.findInStorage(searchText, letterGroup)
 
     LauncherTextField(value = searchText, onValueChange = { searchText = it }, label = "Search apps")
+    if (!isSearching) {
+        ChoiceButtons(LetterGroup.entries.map { Choice(it, it.label) }, letterGroup) { letterGroup = it }
+    }
     LazyColumn(Modifier.weight(1f).fillMaxWidth().sunkenScreen().padding(6.dp)) {
         if (foundItems.isEmpty()) {
             item { Text(text = "No app matches that.", modifier = Modifier.padding(8.dp)) }

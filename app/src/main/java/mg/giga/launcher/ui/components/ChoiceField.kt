@@ -1,0 +1,82 @@
+package mg.giga.launcher.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import mg.giga.launcher.ui.theme.LocalPalette
+
+data class Choice<out Value>(val value: Value, val name: String)
+
+@Composable
+fun <Value> ChoiceField(
+    label: String,
+    choices: List<Choice<Value>>,
+    selectedValue: Value?,
+    onChosen: (Value) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    val selectedName = choices.firstOrNull { it.value == selectedValue }?.name ?: "Choose"
+
+    MetalButton(
+        text = selectedName,
+        onClick = { isOpen = true },
+        textStyle = MaterialTheme.typography.titleMedium,
+        modifier = modifier.semantics { contentDescription = "$label, $selectedName" },
+    )
+    if (isOpen) {
+        Dialog(onDismissRequest = { isOpen = false }) {
+            Column(
+                modifier = Modifier.background(LocalPalette.current.background).brassCase(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(text = label, style = MaterialTheme.typography.titleLarge)
+                LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(choices) { choice ->
+                        MetalButton(
+                            text = choice.name,
+                            isHighlighted = choice.value == selectedValue,
+                            onClick = {
+                                isOpen = false
+                                onChosen(choice.value)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun <Value> ChoiceButtons(choices: List<Choice<Value>>, selectedValue: Value, onChosen: (Value) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        choices.forEach { choice ->
+            MetalButton(
+                text = choice.name,
+                isHighlighted = choice.value == selectedValue,
+                onClick = { onChosen(choice.value) },
+                textStyle = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
