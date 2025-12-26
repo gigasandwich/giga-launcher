@@ -2,32 +2,26 @@ package mg.giga.launcher.home
 
 const val MISSING_ITEM_NAME = "Missing item"
 
-data class ItemDescription(val title: String, val details: String)
+data class ItemDescription(val title: String, val details: String = "")
 
 fun describeHomeState(uiState: HomeUiState): ItemDescription {
-    val selectedAppId = uiState.selectedAppId
-    val droppedItem = uiState.inventory.lastDroppedItem
-    val lastOpenedAppName = uiState.lastOpenedAppId?.let { uiState.findAppName(it) }
+    val message = uiState.message
     return when {
-        selectedAppId != null -> describeSelectedItem(uiState, uiState.findAppName(selectedAppId))
-        droppedItem != null -> ItemDescription(
-            title = "${uiState.findAppName(droppedItem.appId) ?: MISSING_ITEM_NAME} dropped",
-            details = "The app is still installed.",
-        )
-        uiState.isInventoryLoaded && uiState.inventory.slots.all { it == null } -> ItemDescription(
-            title = "Nothing here",
-            details = "Open Storage to pick up an app.",
-        )
-        lastOpenedAppName != null -> ItemDescription(title = lastOpenedAppName, details = "Last used.")
-        else -> ItemDescription(title = "Inventory", details = "Tap an item to see what it can do.")
+        message != null -> ItemDescription(title = message)
+        uiState.selectedItemId != null -> describeSelectedItem(uiState)
+        uiState.inventory.lastDroppedItem != null ->
+            ItemDescription(title = "You dropped ${uiState.droppedItem?.name ?: MISSING_ITEM_NAME}.")
+        uiState.isInventoryLoaded && uiState.inventory.slots.all { it == null } ->
+            ItemDescription(title = "Nothing here.", details = "Open Storage to carry an app.")
+        else -> ItemDescription(title = "Select an item.")
     }
 }
 
-private fun describeSelectedItem(uiState: HomeUiState, appName: String?): ItemDescription = when {
-    appName == null || uiState.unavailableAppId == uiState.selectedAppId -> ItemDescription(
-        title = appName ?: MISSING_ITEM_NAME,
-        details = "This app can't be opened. It may have been uninstalled.",
-    )
-    uiState.isMovingItem -> ItemDescription(title = appName, details = "Tap the slot where it should go.")
-    else -> ItemDescription(title = appName, details = "What will you do with it?")
+private fun describeSelectedItem(uiState: HomeUiState): ItemDescription {
+    val item = uiState.selectedItem
+        ?: return ItemDescription(MISSING_ITEM_NAME, "It may have been uninstalled. You can drop it.")
+    return when (uiState.slotMode) {
+        SlotMode.Selecting -> ItemDescription(item.name, item.description)
+        SlotMode.Moving -> ItemDescription("Tap a slot for ${item.name}.")
+    }
 }

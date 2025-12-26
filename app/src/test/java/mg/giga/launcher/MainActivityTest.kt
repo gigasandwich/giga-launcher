@@ -21,9 +21,11 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w375dp-h760dp")
 class MainActivityTest {
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private val installDialer = object : ExternalResource() {
@@ -58,7 +60,7 @@ class MainActivityTest {
     @Test
     fun `storage opens and closes`() {
         screen.onNodeWithText("Storage").performClick()
-        screen.onNodeWithText("Close").performClick()
+        screen.onNodeWithText("Back").performClick()
 
         screen.onNodeWithText("Last used").assertIsDisplayed()
     }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -31,18 +32,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import mg.giga.launcher.apps.AppIconLoader
-import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.inventory.SLOTS_PER_PAGE
-import mg.giga.launcher.ui.components.AppIcon
+import mg.giga.launcher.items.Item
+import mg.giga.launcher.items.findItem
+import mg.giga.launcher.ui.components.ItemImage
 import mg.giga.launcher.ui.components.sunkenScreen
 import mg.giga.launcher.ui.theme.LocalPalette
+
+private val PICTURE_SIZE = 66.dp
 
 @Composable
 fun InventoryPages(
     uiState: HomeUiState,
     slotsPerRow: Int,
-    iconLoader: AppIconLoader,
     onSlotTapped: (slotIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -51,14 +53,7 @@ fun InventoryPages(
 
     Column(modifier) {
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).sunkenScreen()) { pageIndex ->
-            InventoryPage(
-                firstSlotIndex = pageIndex * SLOTS_PER_PAGE,
-                appIds = pages[pageIndex],
-                slotsPerRow = slotsPerRow,
-                uiState = uiState,
-                iconLoader = iconLoader,
-                onSlotTapped = onSlotTapped,
-            )
+            InventoryPage(pageIndex, slotsPerRow, uiState, onSlotTapped)
         }
         PageArrows(pagerState)
     }
@@ -101,24 +96,24 @@ private fun PageArrow(symbol: String, description: String, isEnabled: Boolean, o
 
 @Composable
 private fun InventoryPage(
-    firstSlotIndex: Int,
-    appIds: List<AppId?>,
+    pageIndex: Int,
     slotsPerRow: Int,
     uiState: HomeUiState,
-    iconLoader: AppIconLoader,
     onSlotTapped: (slotIndex: Int) -> Unit,
 ) {
+    val itemIds = uiState.inventory.pages.getOrNull(pageIndex) ?: return
     Column(Modifier.fillMaxSize()) {
-        appIds.chunked(slotsPerRow).forEachIndexed { rowIndex, rowAppIds ->
+        itemIds.chunked(slotsPerRow).forEachIndexed { rowIndex, rowItemIds ->
             Row(Modifier.weight(1f)) {
-                rowAppIds.forEachIndexed { columnIndex, appId ->
-                    val slotIndex = firstSlotIndex + rowIndex * slotsPerRow + columnIndex
+                rowItemIds.forEachIndexed { columnIndex, itemId ->
+                    val slotIndex = pageIndex * SLOTS_PER_PAGE + rowIndex * slotsPerRow + columnIndex
                     InventorySlot(
                         slotNumber = slotIndex + 1,
-                        appId = appId,
-                        appName = appId?.let { uiState.findAppName(it) } ?: MISSING_ITEM_NAME,
+                        isEmpty = itemId == null,
+                        item = itemId?.let { uiState.items.findItem(it) },
+                        areItemsLoaded = uiState.items.isNotEmpty(),
+                        highlightColor = findHighlightColor(slotIndex, uiState),
                         isSelected = slotIndex == uiState.selectedSlotIndex,
-                        iconLoader = iconLoader,
                         onTapped = { onSlotTapped(slotIndex) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
@@ -129,39 +124,44 @@ private fun InventoryPage(
 }
 
 @Composable
+private fun findHighlightColor(slotIndex: Int, uiState: HomeUiState): Color? = when {
+    slotIndex != uiState.selectedSlotIndex -> null
+    else -> LocalPalette.current.accent
+}
+
+@Composable
 private fun InventorySlot(
     slotNumber: Int,
-    appId: AppId?,
-    appName: String,
+    isEmpty: Boolean,
+    item: Item?,
+    areItemsLoaded: Boolean,
+    highlightColor: Color?,
     isSelected: Boolean,
-    iconLoader: AppIconLoader,
     onTapped: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = LocalPalette.current
-    val selectionModifier = if (isSelected) {
-        Modifier.background(palette.accent.copy(alpha = 0.24f)).border(2.dp, palette.accent)
-    } else {
-        Modifier
-    }
+    val itemName = item?.name ?: if (areItemsLoaded) MISSING_ITEM_NAME else ""
+    val highlight = highlightColor?.let { Modifier.background(it.copy(alpha = 0.24f)).border(2.dp, it) } ?: Modifier
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .then(selectionModifier)
+            .then(highlight)
             .clickable(role = Role.Button, onClick = onTapped)
             .semantics {
-                contentDescription = "Slot $slotNumber, ${if (appId == null) "empty" else appName}"
+                contentDescription = "Slot $slotNumber, ${if (isEmpty) "empty" else itemName}"
                 selected = isSelected
             }
             .padding(3.dp),
     ) {
-        if (appId == null) {
-            Text(text = "+", style = MaterialTheme.typography.titleLarge, color = palette.lightPanel)
+        if (isEmpty) {
+            Text(text = "+", style = MaterialTheme.typography.titleLarge, color = LocalPalette.current.lightPanel)
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                AppIcon(appId, iconLoader, Modifier.weight(1f, fill = false).size(66.dp))
+                Box(Modifier.weight(1f, fill = false).size(PICTURE_SIZE)) {
+                    item?.let { ItemImage(it.picture, Modifier.fillMaxSize()) }
+                }
                 Text(
-                    text = appName,
+                    text = itemName,
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -169,6 +169,17 @@ private fun InventorySlot(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            if (item?.asksForCode == true) CodeTag(Modifier.align(Alignment.TopEnd))
         }
     }
+}
+
+@Composable
+private fun CodeTag(modifier: Modifier = Modifier) {
+    Text(
+        text = "Code",
+        style = MaterialTheme.typography.titleSmall,
+        color = Color(0xFFFFB3AA),
+        modifier = modifier.background(Color.Black).padding(horizontal = 4.dp),
+    )
 }

@@ -1,40 +1,92 @@
 package mg.giga.launcher
 
 import android.content.Context
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import mg.giga.launcher.apps.AppIconLoader
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import mg.giga.launcher.apps.DefaultAppFinder
 import mg.giga.launcher.apps.HomeIntentLauncherSwitcher
 import mg.giga.launcher.apps.IntentAppOpener
 import mg.giga.launcher.apps.LauncherSwitcher
 import mg.giga.launcher.apps.PackageManagerAppCatalog
 import mg.giga.launcher.apps.PackageManagerAppIconLoader
+import mg.giga.launcher.apps.findCategoryTitle
 import mg.giga.launcher.battery.BroadcastBatteryMonitor
+import mg.giga.launcher.home.HomeAppChooser
 import mg.giga.launcher.home.HomeViewModel
 import mg.giga.launcher.home.SettingsHomeAppChooser
 import mg.giga.launcher.icons.OldTelevisionEffect
 import mg.giga.launcher.inventory.DataStoreInventoryRepository
-
-private val Context.launcherDataStore by preferencesDataStore(name = "launcher")
+import mg.giga.launcher.items.BrowserLinkOpener
+import mg.giga.launcher.items.ClockTimerStarter
+import mg.giga.launcher.items.ItemOpener
+import mg.giga.launcher.navigation.ScreenNavigator
+import mg.giga.launcher.pictures.CachedItemPictureLoader
+import mg.giga.launcher.pictures.FileOwnImageStore
+import mg.giga.launcher.pictures.ItemPictureLoader
+import mg.giga.launcher.pictures.StoredItemPictureLoader
+import mg.giga.launcher.settings.DataStoreSettingsRepository
+import mg.giga.launcher.state.ItemCatalog
+import mg.giga.launcher.state.ItemLauncher
+import mg.giga.launcher.state.MessageBoard
+import mg.giga.launcher.state.SavedState
+import mg.giga.launcher.state.StartingInventory
+import mg.giga.launcher.storage.StorageKeeper
 
 class AppContainer(private val applicationContext: Context) {
     private val packageManager = applicationContext.packageManager
+    private val launcherScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val dataStore = PreferenceDataStoreFactory.create {
+        applicationContext.preferencesDataStoreFile("launcher")
+    }
 
-    val appIconLoader: AppIconLoader = PackageManagerAppIconLoader(packageManager, OldTelevisionEffect)
-    private val homeAppChooser = SettingsHomeAppChooser(applicationContext)
+    private val appCatalog = PackageManagerAppCatalog(packageManager, applicationContext.packageName) { applicationInfo ->
+        findCategoryTitle(applicationContext, applicationInfo)
+    }
+    private val defaultAppFinder = DefaultAppFinder(packageManager)
+    private val settingsRepository = DataStoreSettingsRepository(dataStore)
+    private val inventoryRepository = DataStoreInventoryRepository(dataStore)
+    private val startingInventory = StartingInventory(inventoryRepository, appCatalog, defaultAppFinder, Dispatchers.IO)
+    private val ownImageStore = FileOwnImageStore(File(applicationContext.filesDir, "own-images"), OldTelevisionEffect)
+
+    val settings = SavedState(launcherScope, settingsRepository::load, settingsRepository::save)
+    val inventory = SavedState(launcherScope, startingInventory::load, inventoryRepository::save)
+    val navigator = ScreenNavigator()
+    val messageBoard = MessageBoard()
+    val itemCatalog = ItemCatalog(appCatalog, defaultAppFinder, settings.value, launcherScope, Dispatchers.IO)
+    val itemPictureLoader: ItemPictureLoader = CachedItemPictureLoader(
+        StoredItemPictureLoader(PackageManagerAppIconLoader(packageManager, OldTelevisionEffect), ownImageStore),
+    )
+    val homeAppChooser: HomeAppChooser = SettingsHomeAppChooser(applicationContext)
     val launcherSwitcher: LauncherSwitcher = HomeIntentLauncherSwitcher(applicationContext, homeAppChooser)
+    val storageKeeper = StorageKeeper(inventory, navigator)
 
-    val homeViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    private val itemLauncher = ItemLauncher(
+        itemOpener = ItemOpener(
+            appOpener = IntentAppOpener(applicationContext),
+            linkOpener = BrowserLinkOpener(applicationContext),
+            timerStarter = ClockTimerStarter(applicationContext),
+        ),
+        defaultApps = itemCatalog.defaultApps,
+        messageBoard = messageBoard,
+    )
+
+    val viewModelFactory: ViewModelProvider.Factory = viewModelFactory {
         initializer {
             HomeViewModel(
-                appCatalog = PackageManagerAppCatalog(packageManager, applicationContext.packageName),
-                starterAppFinder = DefaultAppFinder(packageManager),
-                appOpener = IntentAppOpener(applicationContext),
-                inventoryRepository = DataStoreInventoryRepository(applicationContext.launcherDataStore),
+                itemCatalog = itemCatalog,
+                inventory = inventory,
+                settings = settings,
+                itemLauncher = itemLauncher,
+                messageBoard = messageBoard,
                 batteryMonitor = BroadcastBatteryMonitor(applicationContext),
+                navigator = navigator,
             )
         }
     }

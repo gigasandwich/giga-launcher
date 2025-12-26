@@ -7,42 +7,33 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import mg.giga.launcher.apps.AppId
-import mg.giga.launcher.apps.InstalledApp
 import mg.giga.launcher.inventory.Inventory
+import mg.giga.launcher.items.Hiding
+import mg.giga.launcher.items.Item
+import mg.giga.launcher.items.ItemPicture
 import mg.giga.launcher.ui.theme.GigalauncherTheme
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w375dp-h760dp")
 class StorageScreenTest {
-    private val camera = InstalledApp(AppId("camera"), "Camera")
-    private val maps = InstalledApp(AppId("maps"), "Maps")
+    private val camera = itemNamed("Camera")
+    private val maps = itemNamed("Maps")
+    private val secret = itemNamed("Secret").copy(hiding = Hiding.BehindCombination(camera.id, maps.id))
     private val pickedUpApps = mutableListOf<AppId>()
 
     @get:Rule
     val screen = createComposeRule()
 
-    @Before
-    fun openStorageCarryingCamera() {
-        screen.setContent {
-            GigalauncherTheme {
-                StorageScreen(
-                    installedApps = listOf(camera, maps),
-                    inventory = Inventory().pickUp(camera.id),
-                    iconLoader = { null },
-                    onPickUp = pickedUpApps::add,
-                    onClose = {},
-                )
-            }
-        }
-    }
-
     @Test
     fun `an app can be picked up`() {
+        showStorage()
+
         screen.onNodeWithContentDescription("Pick up Maps").performClick()
 
         assertEquals(listOf(maps.id), pickedUpApps)
@@ -50,11 +41,15 @@ class StorageScreenTest {
 
     @Test
     fun `a carried app can't be picked up again`() {
+        showStorage()
+
         screen.onNodeWithContentDescription("Camera is carried").assertIsNotEnabled()
     }
 
     @Test
     fun `searching hides the other apps`() {
+        showStorage()
+
         screen.onNodeWithContentDescription("Search apps").performTextInput("map")
 
         screen.onNodeWithText("Maps").assertExists()
@@ -63,8 +58,29 @@ class StorageScreenTest {
 
     @Test
     fun `a search without results says so`() {
+        showStorage()
+
         screen.onNodeWithContentDescription("Search apps").performTextInput("xyz")
 
-        screen.onNodeWithText("No app found.").assertExists()
+        screen.onNodeWithText("No app matches that.").assertExists()
     }
+
+    @Test
+    fun `hidden apps are never in the main list`() {
+        showStorage()
+
+        screen.onNodeWithText("Secret").assertDoesNotExist()
+    }
+
+    private fun showStorage() = screen.setContent {
+        GigalauncherTheme {
+            StorageScreen(
+                items = listOf(camera, maps, secret),
+                inventory = Inventory().pickUp(camera.id),
+                actions = StorageActions(onPickUp = pickedUpApps::add),
+            )
+        }
+    }
+
+    private fun itemNamed(name: String) = Item(AppId(name), name, ItemPicture.AppIcon(AppId(name)))
 }

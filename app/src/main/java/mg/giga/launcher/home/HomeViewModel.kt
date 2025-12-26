@@ -2,131 +2,131 @@ package mg.giga.launcher.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import mg.giga.launcher.apps.AppCatalog
-import mg.giga.launcher.apps.AppId
-import mg.giga.launcher.apps.AppOpener
-import mg.giga.launcher.apps.InstalledApp
-import mg.giga.launcher.apps.StarterAppFinder
 import mg.giga.launcher.battery.BatteryMonitor
 import mg.giga.launcher.inventory.Inventory
-import mg.giga.launcher.inventory.InventoryRepository
+import mg.giga.launcher.items.Item
+import mg.giga.launcher.navigation.LauncherScreen
+import mg.giga.launcher.navigation.ScreenNavigator
+import mg.giga.launcher.settings.LauncherSettings
+import mg.giga.launcher.state.ItemCatalog
+import mg.giga.launcher.state.ItemLauncher
+import mg.giga.launcher.state.MessageBoard
+import mg.giga.launcher.state.SavedState
 
 class HomeViewModel(
-    private val appCatalog: AppCatalog,
-    private val starterAppFinder: StarterAppFinder,
-    private val appOpener: AppOpener,
-    private val inventoryRepository: InventoryRepository,
+    private val itemCatalog: ItemCatalog,
+    private val inventory: SavedState<Inventory>,
+    settings: SavedState<LauncherSettings>,
+    private val itemLauncher: ItemLauncher,
+    private val messageBoard: MessageBoard,
     private val batteryMonitor: BatteryMonitor,
-    private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val navigator: ScreenNavigator,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = mutableUiState.asStateFlow()
     private var batteryJob: Job? = null
 
     init {
-        viewModelScope.launch { loadInventory() }
+        updateStateFrom(itemCatalog.items) { state, items -> state.copy(items = items) }
+        updateStateFrom(inventory.value.filterNotNull()) { state, currentInventory ->
+            state.copy(inventory = currentInventory, isInventoryLoaded = true)
+        }
+        updateStateFrom(settings.value.filterNotNull()) { state, currentSettings ->
+            state.copy(settings = currentSettings)
+        }
+        updateStateFrom(itemLauncher.lastOpenedItemId) { state, itemId -> state.copy(lastOpenedItemId = itemId) }
+        updateStateFrom(messageBoard.message) { state, message -> state.copy(message = message) }
     }
 
     fun onScreenShown() {
-        refreshInstalledApps()
+        itemCatalog.refresh()
         batteryJob?.cancel()
-        batteryJob = viewModelScope.launch { followBattery() }
+        batteryJob = updateStateFrom(batteryMonitor.batteryPercentage) { state, percentage ->
+            state.copy(batteryPercentage = percentage)
+        }
     }
 
     fun onScreenHidden() {
         batteryJob?.cancel()
     }
 
-    private fun refreshInstalledApps() {
-        viewModelScope.launch {
-            val installedApps = findInstalledApps()
-            mutableUiState.update { it.copy(installedApps = installedApps) }
-        }
-    }
-
     fun tapSlot(slotIndex: Int) {
         val currentState = uiState.value
-        val movedSlotIndex = currentState.selectedSlotIndex.takeIf { currentState.isMovingItem }
+        val selectedSlotIndex = currentState.selectedSlotIndex
+        val isSlotEmpty = currentState.inventory.slots.getOrNull(slotIndex) == null
         when {
-            movedSlotIndex != null -> moveItem(movedSlotIndex, slotIndex)
-            currentState.inventory.slots.getOrNull(slotIndex) == null -> clearSelection()
-            currentState.selectedSlotIndex == slotIndex -> clearSelection()
-            else -> mutableUiState.update {
-                it.copy(selectedSlotIndex = slotIndex, unavailableAppId = null)
-            }
+            selectedSlotIndex != null && currentState.slotMode == SlotMode.Moving -> moveItem(selectedSlotIndex, slotIndex)
+            isSlotEmpty -> openStorageFor(slotIndex)
+            selectedSlotIndex == slotIndex -> clearSelection()
+            else -> selectSlot(slotIndex)
         }
     }
 
-    fun clearSelection() {
-        mutableUiState.update {
-            it.copy(selectedSlotIndex = null, isMovingItem = false, unavailableAppId = null)
-        }
-    }
+    fun clearSelection() = selectSlot(null)
 
     fun equipSelectedItem() {
-        val appId = uiState.value.selectedAppId ?: return
-        val wasOpened = appOpener.open(appId)
-        mutableUiState.update {
-            if (wasOpened) {
-                it.copy(lastOpenedAppId = appId, selectedSlotIndex = null, isMovingItem = false)
-            } else {
-                it.copy(unavailableAppId = appId)
-            }
+        val currentState = uiState.value
+        if (currentState.selectedItemId == null) return
+        val item = currentState.selectedItem
+        if (item == null) {
+            messageBoard.show("This can't be opened. It may have been uninstalled.")
+        } else {
+            equip(item)
         }
     }
 
-    fun startMovingSelectedItem() {
-        mutableUiState.update { it.copy(isMovingItem = it.selectedAppId != null) }
+    fun equip(item: Item) {
+        clearSelection()
+        val imitatedAppId = item.imitatedAppId
+        when {
+            !item.needsCode -> itemLauncher.launch(item)
+            imitatedAppId != null -> itemLauncher.launchImitatedApp(imitatedAppId)
+            item.isHidden -> messageBoard.show("Nothing happens.")
+            else -> messageBoard.show("It is locked.")
+        }
     }
+
+    fun startMovingSelectedItem() = startMode(SlotMode.Moving)
 
     fun dropSelectedItem() {
         val slotIndex = uiState.value.selectedSlotIndex ?: return
-        changeInventory { inventory -> inventory.drop(slotIndex) }
-    }
-
-    fun undoDrop() = changeInventory { inventory -> inventory.undoDrop() }
-
-    fun pickUp(appId: AppId) = changeInventory { inventory -> inventory.pickUp(appId) }
-
-    private fun moveItem(fromSlotIndex: Int, toSlotIndex: Int) =
-        changeInventory { inventory -> inventory.swapSlots(fromSlotIndex, toSlotIndex) }
-
-    private fun changeInventory(change: (Inventory) -> Inventory) {
-        if (!uiState.value.isInventoryLoaded) return
-        val changedInventory = change(uiState.value.inventory)
         clearSelection()
-        mutableUiState.update { it.copy(inventory = changedInventory) }
-        viewModelScope.launch { inventoryRepository.save(changedInventory) }
+        inventory.change { it.drop(slotIndex) }
     }
 
-    private suspend fun loadInventory() {
-        val installedApps = findInstalledApps()
-        val inventory = inventoryRepository.load() ?: createStarterInventory(installedApps)
-        mutableUiState.update {
-            it.copy(installedApps = installedApps, inventory = inventory, isInventoryLoaded = true)
-        }
+    fun undoDrop() = inventory.change { it.undoDrop() }
+
+    private fun moveItem(fromSlotIndex: Int, toSlotIndex: Int) {
+        selectSlot(null)
+        inventory.change { it.swapSlots(fromSlotIndex, toSlotIndex) }
     }
 
-    private suspend fun createStarterInventory(installedApps: List<InstalledApp>): Inventory =
-        withContext(backgroundDispatcher) { starterAppFinder.findStarterApps(installedApps) }
-            .fold(Inventory()) { inventory, appId -> inventory.pickUp(appId) }
-            .also { inventoryRepository.save(it) }
-
-    private suspend fun followBattery() {
-        batteryMonitor.batteryPercentage.collect { percentage ->
-            mutableUiState.update { it.copy(batteryPercentage = percentage) }
-        }
+    private fun openStorageFor(slotIndex: Int) {
+        clearSelection()
+        navigator.open(LauncherScreen.Storage(targetSlotIndex = slotIndex))
     }
 
-    private suspend fun findInstalledApps(): List<InstalledApp> =
-        withContext(backgroundDispatcher) { appCatalog.findInstalledApps() }
+    private fun startMode(slotMode: SlotMode) {
+        if (uiState.value.selectedItemId == null) return
+        messageBoard.clear()
+        mutableUiState.update { it.copy(slotMode = slotMode) }
+    }
+
+    private fun selectSlot(slotIndex: Int?) {
+        messageBoard.clear()
+        inventory.change { it.copy(lastDroppedItem = null) }
+        mutableUiState.update { it.copy(selectedSlotIndex = slotIndex, slotMode = SlotMode.Selecting) }
+    }
+
+    private fun <Value> updateStateFrom(source: Flow<Value>, update: (HomeUiState, Value) -> HomeUiState): Job =
+        source.onEach { value -> mutableUiState.update { update(it, value) } }.launchIn(viewModelScope)
 }

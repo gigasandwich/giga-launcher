@@ -6,67 +6,85 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import mg.giga.launcher.apps.AppIconLoader
-import mg.giga.launcher.apps.LauncherSwitcher
 import mg.giga.launcher.home.HomeActions
 import mg.giga.launcher.home.HomeScreen
 import mg.giga.launcher.home.HomeViewModel
+import mg.giga.launcher.navigation.LauncherScreen
+import mg.giga.launcher.settings.LauncherSettings
+import mg.giga.launcher.storage.StorageActions
 import mg.giga.launcher.storage.StorageScreen
+import mg.giga.launcher.ui.components.LocalItemPictureLoader
 import mg.giga.launcher.ui.components.televisionScanlines
+import mg.giga.launcher.ui.theme.GigalauncherTheme
+import mg.giga.launcher.ui.theme.toPalette
 
 @Composable
 fun LauncherContent(
+    appContainer: AppContainer,
     homeViewModel: HomeViewModel,
-    iconLoader: AppIconLoader,
-    launcherSwitcher: LauncherSwitcher,
 ) {
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    var isStorageOpen by rememberSaveable { mutableStateOf(false) }
+    val openScreens by appContainer.navigator.openScreens.collectAsStateWithLifecycle()
+    val savedSettings by appContainer.settings.value.collectAsStateWithLifecycle()
+    val settings = savedSettings ?: LauncherSettings()
 
     LifecycleStartEffect(homeViewModel) {
         homeViewModel.onScreenShown()
         onStopOrDispose { homeViewModel.onScreenHidden() }
     }
     BackHandler {
-        if (isStorageOpen) isStorageOpen = false else homeViewModel.clearSelection()
-    }
-
-    Surface(modifier = Modifier.fillMaxSize().televisionScanlines(), color = MaterialTheme.colorScheme.background) {
-        if (isStorageOpen) {
-            StorageScreen(
-                installedApps = uiState.installedApps,
-                inventory = uiState.inventory,
-                iconLoader = iconLoader,
-                onPickUp = homeViewModel::pickUp,
-                onClose = { isStorageOpen = false },
-                modifier = Modifier.safeDrawingPadding(),
-            )
-        } else {
-            HomeScreen(
-                uiState = uiState,
-                iconLoader = iconLoader,
-                actions = HomeActions(
-                    onSlotTapped = homeViewModel::tapSlot,
-                    onEquip = homeViewModel::equipSelectedItem,
-                    onMove = homeViewModel::startMovingSelectedItem,
-                    onDrop = homeViewModel::dropSelectedItem,
-                    onUndoDrop = homeViewModel::undoDrop,
-                    onCancelMove = homeViewModel::clearSelection,
-                    onOpenStorage = {
-                        homeViewModel.clearSelection()
-                        isStorageOpen = true
-                    },
-                    onExit = { launcherSwitcher.switchTo(null) },
-                ),
-                modifier = Modifier.safeDrawingPadding(),
-            )
+        when (openScreens.last()) {
+            LauncherScreen.Home -> homeViewModel.clearSelection()
+            else -> appContainer.navigator.goBack()
         }
     }
+
+    GigalauncherTheme(remember(settings.colors) { settings.colors.toPalette() }) {
+        CompositionLocalProvider(LocalItemPictureLoader provides appContainer.itemPictureLoader) {
+            val screenModifier = Modifier.safeDrawingPadding()
+            val surfaceModifier = Modifier.fillMaxSize()
+            Surface(
+                modifier = if (settings.hasScanlines) surfaceModifier.televisionScanlines() else surfaceModifier,
+                color = MaterialTheme.colorScheme.background,
+            ) {
+                when (val screen = openScreens.last()) {
+                    LauncherScreen.Home -> HomeScreen(uiState, createHomeActions(appContainer, homeViewModel), screenModifier)
+                    is LauncherScreen.Storage -> StorageScreen(
+                        items = uiState.items,
+                        inventory = uiState.inventory,
+                        actions = createStorageActions(appContainer, screen),
+                        modifier = screenModifier,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun createHomeActions(appContainer: AppContainer, homeViewModel: HomeViewModel) = HomeActions(
+    onSlotTapped = homeViewModel::tapSlot,
+    onEquip = homeViewModel::equipSelectedItem,
+    onMove = homeViewModel::startMovingSelectedItem,
+    onDrop = homeViewModel::dropSelectedItem,
+    onUndoDrop = homeViewModel::undoDrop,
+    onCancel = homeViewModel::clearSelection,
+    onOpenStorage = {
+        homeViewModel.clearSelection()
+        appContainer.navigator.open(LauncherScreen.Storage())
+    },
+    onExit = { appContainer.launcherSwitcher.switchTo(appContainer.settings.value.value?.otherLauncherId) },
+)
+
+private fun createStorageActions(appContainer: AppContainer, screen: LauncherScreen.Storage): StorageActions {
+    val navigator = appContainer.navigator
+    return StorageActions(
+        onPickUp = { itemId -> appContainer.storageKeeper.pickUp(itemId, screen.targetSlotIndex) },
+        onClose = navigator::goHome,
+    )
 }

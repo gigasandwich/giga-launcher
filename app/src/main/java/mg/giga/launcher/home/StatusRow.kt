@@ -28,31 +28,36 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import mg.giga.launcher.R
-import mg.giga.launcher.apps.AppIconLoader
-import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.battery.BatteryCondition
-import mg.giga.launcher.ui.components.AppIcon
+import mg.giga.launcher.items.Item
+import mg.giga.launcher.items.ItemPicture
+import mg.giga.launcher.ui.components.ItemImage
 import mg.giga.launcher.ui.components.brassCase
+import mg.giga.launcher.ui.components.rememberItemPicture
 import mg.giga.launcher.ui.components.sunkenScreen
 import mg.giga.launcher.ui.theme.color
 import mg.giga.launcher.ui.theme.mixWith
 
 @Composable
 fun StatusRow(
+    ownerName: String,
+    portraitFileName: String?,
     batteryPercentage: Int?,
-    lastOpenedAppId: AppId?,
-    iconLoader: AppIconLoader,
+    lastOpenedItem: Item?,
     modifier: Modifier = Modifier,
 ) {
     val condition = batteryPercentage?.let { BatteryCondition.fromPercentage(it) }
     Row(modifier.fillMaxWidth().height(128.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        SideCase(title = "You", titleBackground = Color(0xFF060609)) {
-            Portrait(condition, Modifier.fillMaxSize().sunkenScreen())
+        SideCase(
+            title = ownerName.ifBlank { "You" },
+            titleBackground = Color(0xFF060609),
+        ) {
+            Portrait(condition, portraitFileName, Modifier.fillMaxSize().sunkenScreen())
         }
         ConditionCase(batteryPercentage, condition, Modifier.weight(1f))
         SideCase(title = "Last used") {
             Box(Modifier.fillMaxSize().sunkenScreen(), contentAlignment = Alignment.Center) {
-                lastOpenedAppId?.let { appId -> AppIcon(appId, iconLoader, Modifier.fillMaxSize().padding(4.dp)) }
+                lastOpenedItem?.let { ItemImage(it.picture, Modifier.fillMaxSize().padding(4.dp)) }
             }
         }
     }
@@ -80,9 +85,10 @@ private fun SideCase(
 }
 
 @Composable
-private fun Portrait(condition: BatteryCondition?, modifier: Modifier = Modifier) {
+private fun Portrait(condition: BatteryCondition?, ownFileName: String?, modifier: Modifier = Modifier) {
+    val ownPortrait = ownFileName?.let { rememberItemPicture(ItemPicture.OwnImage(it)) }
     Image(
-        bitmap = ImageBitmap.imageResource(R.drawable.default_portrait),
+        bitmap = ownPortrait ?: ImageBitmap.imageResource(R.drawable.default_portrait),
         contentDescription = "Your portrait",
         contentScale = ContentScale.Crop,
         filterQuality = FilterQuality.None,
