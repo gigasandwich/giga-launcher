@@ -34,6 +34,7 @@ import mg.giga.launcher.ui.components.sunkenScreen
 
 data class HomeActions(
     val onSlotTapped: (slotIndex: Int) -> Unit = {},
+    val onItemMoved: (fromSlotIndex: Int, toSlotIndex: Int) -> Unit = { _, _ -> },
     val onEquip: () -> Unit = {},
     val onMove: () -> Unit = {},
     val onDrop: () -> Unit = {},
@@ -81,6 +82,7 @@ private fun ColumnScope.SideColumnBlocks(uiState: HomeUiState, actions: HomeActi
                 uiState = uiState,
                 slotsPerRow = 2,
                 onSlotTapped = actions.onSlotTapped,
+                onItemMoved = actions.onItemMoved,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -110,6 +112,7 @@ private fun ColumnScope.StackedBlocks(uiState: HomeUiState, actions: HomeActions
                 uiState = uiState,
                 slotsPerRow = 3,
                 onSlotTapped = actions.onSlotTapped,
+                onItemMoved = actions.onItemMoved,
                 modifier = Modifier.weight(1f).fillMaxWidth().brassCase(),
             )
             HomeBlock.Options -> OptionsBlock(uiState, actions, optionsPerRow = 3)

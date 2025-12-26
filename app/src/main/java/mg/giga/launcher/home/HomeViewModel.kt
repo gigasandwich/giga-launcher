@@ -105,7 +105,7 @@ class HomeViewModel(
 
     fun undoDrop() = inventory.change { it.undoDrop() }
 
-    private fun moveItem(fromSlotIndex: Int, toSlotIndex: Int) {
+    fun moveItem(fromSlotIndex: Int, toSlotIndex: Int) {
         selectSlot(null)
         inventory.change { it.swapSlots(fromSlotIndex, toSlotIndex) }
     }

@@ -69,6 +69,7 @@ fun LauncherContent(
 
 private fun createHomeActions(appContainer: AppContainer, homeViewModel: HomeViewModel) = HomeActions(
     onSlotTapped = homeViewModel::tapSlot,
+    onItemMoved = homeViewModel::moveItem,
     onEquip = homeViewModel::equipSelectedItem,
     onMove = homeViewModel::startMovingSelectedItem,
     onDrop = homeViewModel::dropSelectedItem,

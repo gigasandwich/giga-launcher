@@ -22,6 +22,6 @@ private fun describeSelectedItem(uiState: HomeUiState): ItemDescription {
         ?: return ItemDescription(MISSING_ITEM_NAME, "It may have been uninstalled. You can drop it.")
     return when (uiState.slotMode) {
         SlotMode.Selecting -> ItemDescription(item.name, item.description)
-        SlotMode.Moving -> ItemDescription("Tap a slot for ${item.name}.")
+        SlotMode.Moving -> ItemDescription("Tap a slot for ${item.name}.", "You can also hold and drag items.")
     }
 }

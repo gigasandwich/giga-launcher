@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -19,6 +20,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +32,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mg.giga.launcher.inventory.SLOTS_PER_PAGE
@@ -46,17 +49,46 @@ fun InventoryPages(
     uiState: HomeUiState,
     slotsPerRow: Int,
     onSlotTapped: (slotIndex: Int) -> Unit,
+    onItemMoved: (fromSlotIndex: Int, toSlotIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val pages = uiState.inventory.pages
     val pagerState = rememberPagerState { pages.size }
+    val dragState = remember { ItemDragState() }
 
     Column(modifier) {
-        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).sunkenScreen()) { pageIndex ->
-            InventoryPage(pageIndex, slotsPerRow, uiState, onSlotTapped)
+        Box(
+            Modifier.weight(1f).sunkenScreen().draggableItems(
+                dragState = dragState,
+                pagerState = pagerState,
+                slotsPerRow = slotsPerRow,
+                hasItem = { slotIndex -> uiState.inventory.slots.getOrNull(slotIndex) != null },
+                onItemMoved = onItemMoved,
+            ),
+        ) {
+            HorizontalPager(state = pagerState) { pageIndex ->
+                InventoryPage(pageIndex, slotsPerRow, uiState, dragState, onSlotTapped)
+            }
+            DraggedItem(uiState, dragState)
         }
         PageArrows(pagerState)
     }
+}
+
+@Composable
+private fun DraggedItem(uiState: HomeUiState, dragState: ItemDragState) {
+    val draggedItemId = dragState.draggedSlotIndex?.let { uiState.inventory.slots.getOrNull(it) } ?: return
+    val draggedItem = uiState.items.findItem(draggedItemId) ?: return
+    ItemImage(
+        picture = draggedItem.picture,
+        modifier = Modifier
+            .offset {
+                val halfPicture = PICTURE_SIZE.toPx() / 2
+                val fingerPosition = dragState.fingerPosition
+                IntOffset((fingerPosition.x - halfPicture).toInt(), (fingerPosition.y - halfPicture * 1.5f).toInt())
+            }
+            .size(PICTURE_SIZE),
+    )
 }
 
 @Composable
@@ -99,6 +131,7 @@ private fun InventoryPage(
     pageIndex: Int,
     slotsPerRow: Int,
     uiState: HomeUiState,
+    dragState: ItemDragState,
     onSlotTapped: (slotIndex: Int) -> Unit,
 ) {
     val itemIds = uiState.inventory.pages.getOrNull(pageIndex) ?: return
@@ -112,7 +145,8 @@ private fun InventoryPage(
                         isEmpty = itemId == null,
                         item = itemId?.let { uiState.items.findItem(it) },
                         areItemsLoaded = uiState.items.isNotEmpty(),
-                        highlightColor = findHighlightColor(slotIndex, uiState),
+                        highlightColor = findHighlightColor(slotIndex, uiState, dragState),
+                        isDragged = slotIndex == dragState.draggedSlotIndex,
                         isSelected = slotIndex == uiState.selectedSlotIndex,
                         onTapped = { onSlotTapped(slotIndex) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -124,7 +158,8 @@ private fun InventoryPage(
 }
 
 @Composable
-private fun findHighlightColor(slotIndex: Int, uiState: HomeUiState): Color? = when {
+private fun findHighlightColor(slotIndex: Int, uiState: HomeUiState, dragState: ItemDragState): Color? = when {
+    slotIndex == dragState.targetSlotIndex -> LocalPalette.current.lightCase
     slotIndex != uiState.selectedSlotIndex -> null
     else -> LocalPalette.current.accent
 }
@@ -136,6 +171,7 @@ private fun InventorySlot(
     item: Item?,
     areItemsLoaded: Boolean,
     highlightColor: Color?,
+    isDragged: Boolean,
     isSelected: Boolean,
     onTapped: () -> Unit,
     modifier: Modifier = Modifier,
@@ -151,6 +187,7 @@ private fun InventorySlot(
                 contentDescription = "Slot $slotNumber, ${if (isEmpty) "empty" else itemName}"
                 selected = isSelected
             }
+            .alpha(if (isDragged) 0.3f else 1f)
             .padding(3.dp),
     ) {
         if (isEmpty) {
