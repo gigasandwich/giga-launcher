@@ -72,6 +72,18 @@ class MainActivityTest {
         assertEquals(Settings.ACTION_HOME_SETTINGS, shadowOf(application).nextStartedActivity.action)
     }
 
+    @Test
+    fun `inspect shows the item in 3d and equip still opens it`() {
+        tapPhone()
+        screen.onNodeWithText("Inspect").performClick()
+        screen.onNodeWithContentDescription("3D view of Phone").assertIsDisplayed()
+
+        screen.onNodeWithText("Turn left").performClick()
+        screen.onNodeWithText("Equip").performClick()
+
+        assertEquals("org.dialer", shadowOf(application).nextStartedActivity.component?.packageName)
+    }
+
     private fun tapPhone() {
         screen.waitUntilAtLeastOneExists(hasContentDescription("Slot 1, Phone"), timeoutMillis = 5_000)
         screen.onNodeWithContentDescription("Slot 1, Phone").performClick()

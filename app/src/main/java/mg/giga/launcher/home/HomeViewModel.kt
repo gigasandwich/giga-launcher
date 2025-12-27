@@ -104,6 +104,12 @@ class HomeViewModel(
 
     fun startCombiningSelectedItem() = startMode(SlotMode.Combining)
 
+    fun inspectSelectedItem() {
+        val itemId = uiState.value.selectedItemId ?: return
+        messageBoard.clear()
+        navigator.open(LauncherScreen.Inspect(itemId))
+    }
+
     fun dropSelectedItem() {
         val slotIndex = uiState.value.selectedSlotIndex ?: return
         clearSelection()

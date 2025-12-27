@@ -7,14 +7,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.home.HomeActions
 import mg.giga.launcher.home.HomeScreen
+import mg.giga.launcher.home.HomeUiState
 import mg.giga.launcher.home.HomeViewModel
+import mg.giga.launcher.inspect.InspectScreen
+import mg.giga.launcher.items.findItem
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.settings.LauncherSettings
 import mg.giga.launcher.storage.StorageActions
@@ -63,6 +68,7 @@ fun LauncherContent(
                         actions = createStorageActions(appContainer, screen),
                         modifier = screenModifier,
                     )
+                    is LauncherScreen.Inspect -> InspectedItem(screen.itemId, uiState, appContainer, homeViewModel, screenModifier)
                 }
             }
         }
@@ -74,6 +80,7 @@ private fun createHomeActions(appContainer: AppContainer, homeViewModel: HomeVie
     onItemMoved = homeViewModel::moveItem,
     onEquip = homeViewModel::equipSelectedItem,
     onCombine = homeViewModel::startCombiningSelectedItem,
+    onInspect = homeViewModel::inspectSelectedItem,
     onMove = homeViewModel::startMovingSelectedItem,
     onDrop = homeViewModel::dropSelectedItem,
     onUndoDrop = homeViewModel::undoDrop,
@@ -94,4 +101,30 @@ private fun createStorageActions(appContainer: AppContainer, screen: LauncherScr
         onComboDeleted = appContainer.storageKeeper::deleteCombo,
         onClose = navigator::goHome,
     )
+}
+
+@Composable
+private fun InspectedItem(
+    itemId: AppId,
+    uiState: HomeUiState,
+    appContainer: AppContainer,
+    homeViewModel: HomeViewModel,
+    modifier: Modifier,
+) {
+    val item = uiState.items.findItem(itemId) ?: return CloseMissingItem(appContainer)
+    InspectScreen(
+        item = item,
+        message = uiState.message,
+        onEquip = {
+            appContainer.navigator.goHome()
+            homeViewModel.equip(item)
+        },
+        onClose = appContainer.navigator::goBack,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun CloseMissingItem(appContainer: AppContainer) {
+    LaunchedEffect(Unit) { appContainer.navigator.goBack() }
 }
