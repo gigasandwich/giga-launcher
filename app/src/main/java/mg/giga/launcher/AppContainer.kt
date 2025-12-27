@@ -1,6 +1,7 @@
 package mg.giga.launcher
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.lifecycle.ViewModelProvider
@@ -31,6 +32,9 @@ import mg.giga.launcher.pictures.CachedItemPictureLoader
 import mg.giga.launcher.pictures.FileOwnImageStore
 import mg.giga.launcher.pictures.ItemPictureLoader
 import mg.giga.launcher.pictures.StoredItemPictureLoader
+import mg.giga.launcher.security.AttemptLimiter
+import mg.giga.launcher.security.CodeEntryViewModel
+import mg.giga.launcher.security.CodeProtector
 import mg.giga.launcher.settings.DataStoreSettingsRepository
 import mg.giga.launcher.state.ItemCatalog
 import mg.giga.launcher.state.ItemLauncher
@@ -76,6 +80,7 @@ class AppContainer(private val applicationContext: Context) {
         defaultApps = itemCatalog.defaultApps,
         messageBoard = messageBoard,
     )
+    private val attemptLimiter = AttemptLimiter(readClockMillis = SystemClock::elapsedRealtime)
 
     val viewModelFactory: ViewModelProvider.Factory = viewModelFactory {
         initializer {
@@ -88,6 +93,9 @@ class AppContainer(private val applicationContext: Context) {
                 batteryMonitor = BroadcastBatteryMonitor(applicationContext),
                 navigator = navigator,
             )
+        }
+        initializer {
+            CodeEntryViewModel(settings, itemCatalog, itemLauncher, navigator, CodeProtector(), attemptLimiter)
         }
     }
 }

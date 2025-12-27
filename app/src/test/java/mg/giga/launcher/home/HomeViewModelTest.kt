@@ -134,6 +134,18 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `a locked item is turned around instead of opened`() {
+        launcher.lock(launcher.phone)
+        viewModel.tapSlot(0)
+
+        viewModel.equipSelectedItem()
+
+        assertEquals(LauncherScreen.Inspect(launcher.phone), launcher.navigator.openScreens.value.last())
+        assertEquals("It is locked. Turn it around.", uiState.message)
+        assertEquals(emptyList<Any>(), launcher.openedApps)
+    }
+
+    @Test
     fun `a disguised app opens the app it looks like`() {
         launcher.disguise(launcher.phone, imitatedAppId = launcher.maps)
         viewModel.tapSlot(0)

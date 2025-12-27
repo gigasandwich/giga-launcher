@@ -9,10 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import mg.giga.launcher.home.HomeViewModel
+import mg.giga.launcher.security.CodeEntryViewModel
 
 class MainActivity : ComponentActivity() {
     private val appContainer by lazy { AppContainer(applicationContext) }
     private val homeViewModel: HomeViewModel by viewModels { appContainer.viewModelFactory }
+    private val codeEntryViewModel: CodeEntryViewModel by viewModels { appContainer.viewModelFactory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -20,7 +22,7 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(TRANSPARENT),
         )
-        setContent { LauncherContent(appContainer, homeViewModel) }
+        setContent { LauncherContent(appContainer, homeViewModel, codeEntryViewModel) }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -20,7 +20,10 @@ import mg.giga.launcher.home.HomeUiState
 import mg.giga.launcher.home.HomeViewModel
 import mg.giga.launcher.inspect.InspectScreen
 import mg.giga.launcher.items.findItem
+import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
+import mg.giga.launcher.security.CodeEntryViewModel
+import mg.giga.launcher.security.KeypadScreen
 import mg.giga.launcher.settings.LauncherSettings
 import mg.giga.launcher.storage.StorageActions
 import mg.giga.launcher.storage.StorageScreen
@@ -33,6 +36,7 @@ import mg.giga.launcher.ui.theme.toPalette
 fun LauncherContent(
     appContainer: AppContainer,
     homeViewModel: HomeViewModel,
+    codeEntryViewModel: CodeEntryViewModel,
 ) {
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val openScreens by appContainer.navigator.openScreens.collectAsStateWithLifecycle()
@@ -69,6 +73,17 @@ fun LauncherContent(
                         modifier = screenModifier,
                     )
                     is LauncherScreen.Inspect -> InspectedItem(screen.itemId, uiState, appContainer, homeViewModel, screenModifier)
+                    is LauncherScreen.EnterCode -> {
+                        val codeState by codeEntryViewModel.state.collectAsStateWithLifecycle()
+                        LaunchedEffect(screen.purpose) { codeEntryViewModel.start(screen.purpose) }
+                        KeypadScreen(
+                            state = codeState,
+                            onDigitEntered = codeEntryViewModel::enterDigit,
+                            onCleared = codeEntryViewModel::clearDigits,
+                            onClose = appContainer.navigator::goBack,
+                            modifier = screenModifier,
+                        )
+                    }
                 }
             }
         }
@@ -116,9 +131,10 @@ private fun InspectedItem(
         item = item,
         message = uiState.message,
         onEquip = {
-            appContainer.navigator.goHome()
+            if (!item.needsCode) appContainer.navigator.goHome()
             homeViewModel.equip(item)
         },
+        onEnterCode = { appContainer.navigator.open(LauncherScreen.EnterCode(CodePurpose.OpenItem(itemId))) },
         onClose = appContainer.navigator::goBack,
         modifier = modifier,
     )

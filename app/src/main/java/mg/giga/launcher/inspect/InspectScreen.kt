@@ -31,6 +31,7 @@ fun InspectScreen(
     item: Item,
     message: String?,
     onEquip: () -> Unit,
+    onEnterCode: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -44,7 +45,12 @@ fun InspectScreen(
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
         TurnButtons(onTurned = { turnChange -> rotation = rotation.turnedBy(turnChange) })
-        Text(text = message ?: item.description)
+        when {
+            item.needsCode && rotation.isBackVisible ->
+                MetalButton("Enter code", onEnterCode, isHighlighted = true, modifier = Modifier.fillMaxWidth())
+            message != null -> Text(text = message)
+            else -> Text(text = item.description)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetalButton("Equip", onEquip, isHighlighted = true, modifier = Modifier.weight(1f))
             MetalButton("Back", onClose, modifier = Modifier.weight(1f))
@@ -85,6 +91,7 @@ private fun TurnableItem(
             SolidPicture(
                 picture = picture,
                 rotation = Rotation(smoothTilt, smoothTurn),
+                hasKeypad = item.needsCode,
                 modifier = Modifier.fillMaxSize(),
             )
         }

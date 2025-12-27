@@ -96,8 +96,13 @@ class HomeViewModel(
             !item.needsCode -> itemLauncher.launch(item)
             imitatedAppId != null -> itemLauncher.launchImitatedApp(imitatedAppId)
             item.isHidden -> messageBoard.show("Nothing happens.")
-            else -> messageBoard.show("It is locked.")
+            else -> askToUnlock(item)
         }
+    }
+
+    private fun askToUnlock(item: Item) {
+        messageBoard.show("It is locked. Turn it around.")
+        navigator.open(LauncherScreen.Inspect(item.id))
     }
 
     fun startMovingSelectedItem() = startMode(SlotMode.Moving)

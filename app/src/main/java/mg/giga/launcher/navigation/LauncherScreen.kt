@@ -11,6 +11,13 @@ sealed interface LauncherScreen {
     ) : LauncherScreen
 
     data class Inspect(val itemId: AppId) : LauncherScreen
+
+    data class EnterCode(val purpose: CodePurpose) : LauncherScreen
 }
 
 enum class StorageTab { Apps, Combos }
+
+sealed interface CodePurpose {
+    data class OpenItem(val itemId: AppId) : CodePurpose
+    data object ChangeCode : CodePurpose
+}
