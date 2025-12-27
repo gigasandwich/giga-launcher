@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import mg.giga.launcher.combos.Combo
 import mg.giga.launcher.inventory.Inventory
+import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.state.LauncherFixture
 import org.junit.After
@@ -154,6 +155,17 @@ class HomeViewModelTest {
 
         assertEquals(listOf(launcher.maps), launcher.openedApps)
         assertNull(uiState.lastOpenedItemId)
+    }
+
+    @Test
+    fun `editing a disguised app asks for the code`() {
+        launcher.disguise(launcher.phone, imitatedAppId = null)
+        viewModel.tapSlot(0)
+
+        viewModel.editSelectedItem()
+
+        val expectedScreen = LauncherScreen.EnterCode(CodePurpose.EditItem(launcher.phone))
+        assertEquals(expectedScreen, launcher.navigator.openScreens.value.last())
     }
 
     @Test

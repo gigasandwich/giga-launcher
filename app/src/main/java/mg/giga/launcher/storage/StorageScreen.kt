@@ -1,5 +1,6 @@
 package mg.giga.launcher.storage
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -41,6 +42,7 @@ import mg.giga.launcher.ui.theme.LocalPalette
 
 data class StorageActions(
     val onPickUp: (AppId) -> Unit = {},
+    val onEdit: (Item) -> Unit = {},
     val onTabChosen: (StorageTab) -> Unit = {},
     val onComboSaved: (ItemPair, List<AppId>) -> String = { _, _ -> "" },
     val onComboDeleted: (Combo) -> Unit = {},
@@ -87,6 +89,7 @@ private fun ColumnScope.StoredItems(items: List<Item>, inventory: Inventory, act
                 name = item.name,
                 details = describeStoredItem(item, isCarried),
                 picture = item.picture,
+                onEdit = { actions.onEdit(item) },
             ) {
                 PickUpButton(item.name, isCarried) { actions.onPickUp(item.id) }
             }
@@ -105,6 +108,7 @@ fun StoredItem(
     name: String,
     details: String,
     picture: ItemPicture?,
+    onEdit: (() -> Unit)? = null,
     button: @Composable () -> Unit,
 ) {
     Row(
@@ -113,7 +117,8 @@ fun StoredItem(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         picture?.let { ItemImage(it, Modifier.size(44.dp)) }
-        Column(Modifier.weight(1f)) {
+        val editing = onEdit?.let { Modifier.clickable(onClickLabel = "Edit $name", onClick = it) } ?: Modifier
+        Column(Modifier.weight(1f).then(editing)) {
             Text(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 text = details,

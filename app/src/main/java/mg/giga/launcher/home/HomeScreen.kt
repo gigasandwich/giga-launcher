@@ -38,6 +38,7 @@ data class HomeActions(
     val onEquip: () -> Unit = {},
     val onCombine: () -> Unit = {},
     val onInspect: () -> Unit = {},
+    val onEdit: () -> Unit = {},
     val onMove: () -> Unit = {},
     val onDrop: () -> Unit = {},
     val onUndoDrop: () -> Unit = {},
@@ -140,6 +141,7 @@ private fun OptionsBlock(uiState: HomeUiState, actions: HomeActions, optionsPerR
             ItemOption("Equip", actions.onEquip),
             ItemOption("Combine", actions.onCombine),
             ItemOption("Inspect", actions.onInspect),
+            ItemOption("Edit", actions.onEdit),
             ItemOption("Move", actions.onMove),
             ItemOption("Drop", actions.onDrop),
         )

@@ -14,11 +14,15 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mg.giga.launcher.apps.AppId
+import mg.giga.launcher.editing.EditItemActions
+import mg.giga.launcher.editing.EditItemScreen
 import mg.giga.launcher.home.HomeActions
 import mg.giga.launcher.home.HomeScreen
 import mg.giga.launcher.home.HomeUiState
 import mg.giga.launcher.home.HomeViewModel
 import mg.giga.launcher.inspect.InspectScreen
+import mg.giga.launcher.items.Item
+import mg.giga.launcher.items.ItemPicture
 import mg.giga.launcher.items.findItem
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
@@ -27,6 +31,7 @@ import mg.giga.launcher.security.KeypadScreen
 import mg.giga.launcher.settings.LauncherSettings
 import mg.giga.launcher.storage.StorageActions
 import mg.giga.launcher.storage.StorageScreen
+import mg.giga.launcher.ui.components.Choice
 import mg.giga.launcher.ui.components.LocalItemPictureLoader
 import mg.giga.launcher.ui.components.televisionScanlines
 import mg.giga.launcher.ui.theme.GigalauncherTheme
@@ -50,6 +55,7 @@ fun LauncherContent(
     BackHandler {
         when (openScreens.last()) {
             LauncherScreen.Home -> homeViewModel.clearSelection()
+            is LauncherScreen.EditItem -> appContainer.itemEditor.cancel()
             else -> appContainer.navigator.goBack()
         }
     }
@@ -84,6 +90,7 @@ fun LauncherContent(
                             modifier = screenModifier,
                         )
                     }
+                    is LauncherScreen.EditItem -> EditedItem(screen.itemId, uiState.items, settings, appContainer, screenModifier)
                 }
             }
         }
@@ -96,6 +103,7 @@ private fun createHomeActions(appContainer: AppContainer, homeViewModel: HomeVie
     onEquip = homeViewModel::equipSelectedItem,
     onCombine = homeViewModel::startCombiningSelectedItem,
     onInspect = homeViewModel::inspectSelectedItem,
+    onEdit = homeViewModel::editSelectedItem,
     onMove = homeViewModel::startMovingSelectedItem,
     onDrop = homeViewModel::dropSelectedItem,
     onUndoDrop = homeViewModel::undoDrop,
@@ -111,6 +119,7 @@ private fun createStorageActions(appContainer: AppContainer, screen: LauncherScr
     val navigator = appContainer.navigator
     return StorageActions(
         onPickUp = { itemId -> appContainer.storageKeeper.pickUp(itemId, screen.targetSlotIndex) },
+        onEdit = { navigator.open(LauncherScreen.EditItem(it.id)) },
         onTabChosen = { tab -> navigator.replaceCurrent(screen.copy(tab = tab)) },
         onComboSaved = appContainer.storageKeeper::saveCombo,
         onComboDeleted = appContainer.storageKeeper::deleteCombo,
@@ -144,3 +153,42 @@ private fun InspectedItem(
 private fun CloseMissingItem(appContainer: AppContainer) {
     LaunchedEffect(Unit) { appContainer.navigator.goBack() }
 }
+
+@Composable
+private fun EditedItem(
+    itemId: AppId,
+    items: List<Item>,
+    settings: LauncherSettings,
+    appContainer: AppContainer,
+    modifier: Modifier,
+) {
+    val item = items.findItem(itemId) ?: return CloseMissingItem(appContainer)
+    val editor = appContainer.itemEditor
+    val draft by editor.draft.collectAsStateWithLifecycle()
+    val defaultApps by appContainer.itemCatalog.defaultApps.collectAsStateWithLifecycle()
+    LaunchedEffect(itemId) { editor.start(itemId) }
+    val currentDraft = draft?.takeIf { it.itemId == itemId } ?: return
+    val hasRole = defaultApps.findRoleOf(itemId) != null
+    EditItemScreen(
+        item = item,
+        draft = currentDraft,
+        ownImages = settings.ownImages,
+        preferredAppChoices = if (hasRole) findAppChoices(items) else emptyList(),
+        actions = EditItemActions(
+            onChanged = editor::change,
+            onPreferredAppChosen = editor::choosePreferredApp,
+            onImagesAdded = { imageAddresses ->
+                appContainer.ownImageImporter.add(imageAddresses) { picture -> editor.change { it.copy(picture = picture) } }
+            },
+            onSave = editor::save,
+            onCancel = editor::cancel,
+        ),
+        modifier = modifier,
+    )
+}
+
+private fun findAppChoices(items: List<Item>): List<Choice<AppId>> =
+    items.filter { !it.isHidden && it.customAction == null }.sortedBy { it.name.lowercase() }.map { Choice(it.id, it.name) }
+
+private val LauncherSettings.ownImages: List<ItemPicture.OwnImage>
+    get() = ownImageFileNames.map(ItemPicture::OwnImage)

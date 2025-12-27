@@ -115,6 +115,11 @@ class HomeViewModel(
         navigator.open(LauncherScreen.Inspect(itemId))
     }
 
+    fun editSelectedItem() {
+        val item = uiState.value.selectedItem ?: return
+        navigator.open(findEditingScreen(item))
+    }
+
     fun dropSelectedItem() {
         val slotIndex = uiState.value.selectedSlotIndex ?: return
         clearSelection()

@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mg.giga.launcher.items.findItem
 import mg.giga.launcher.navigation.CodePurpose
+import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.navigation.ScreenNavigator
 import mg.giga.launcher.settings.LauncherSettings
 import mg.giga.launcher.state.ItemCatalog
@@ -111,6 +112,11 @@ class CodeEntryViewModel(
                 navigator.goHome()
                 itemCatalog.items.value.findItem(currentPurpose.itemId)?.let(itemLauncher::launch)
             }
+            is CodePurpose.EditItem -> {
+                val item = itemCatalog.items.value.findItem(currentPurpose.itemId)
+                if (item == null) navigator.goBack() else navigator.replaceCurrent(LauncherScreen.EditItem(item.id))
+            }
+            CodePurpose.ChooseFirstCode -> navigator.goBack()
             CodePurpose.ChangeCode -> showStep(CodeStep.ChooseNewCode)
             null -> navigator.goBack()
         }

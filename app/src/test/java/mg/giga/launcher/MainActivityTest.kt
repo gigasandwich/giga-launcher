@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import mg.giga.launcher.apps.FakePhone
 import org.junit.Assert.assertEquals
@@ -82,6 +83,16 @@ class MainActivityTest {
         screen.onNodeWithText("Equip").performClick()
 
         assertEquals("org.dialer", shadowOf(application).nextStartedActivity.component?.packageName)
+    }
+
+    @Test
+    fun `an item can be renamed`() {
+        tapPhone()
+        screen.onNodeWithText("Edit").performClick()
+        screen.onNodeWithContentDescription("Name").performTextReplacement("Radio")
+        screen.onNodeWithText("Save").performClick()
+
+        screen.onNodeWithContentDescription("Slot 1, Radio").assertIsDisplayed()
     }
 
     private fun tapPhone() {
