@@ -12,6 +12,7 @@ import mg.giga.launcher.items.Hiding
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
 import mg.giga.launcher.navigation.LauncherScreen
+import mg.giga.launcher.navigation.StorageTab
 import mg.giga.launcher.ui.theme.GigalauncherTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -71,6 +72,22 @@ class StorageScreenTest {
         showStorage()
 
         screen.onNodeWithText("Secret").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the hidden tab needs the code`() {
+        showStorage(LauncherScreen.Storage(tab = StorageTab.Hidden))
+
+        screen.onNodeWithText("Secret").assertDoesNotExist()
+        screen.onNodeWithText("Enter code to see them").assertExists()
+    }
+
+    @Test
+    fun `after the code the hidden tab lists the apps`() {
+        showStorage(LauncherScreen.Storage(tab = StorageTab.Hidden, areHiddenAppsVisible = true))
+
+        screen.onNodeWithText("Secret").assertExists()
+        screen.onNodeWithText("Out of sight. Opens with Camera + Maps.").assertExists()
     }
 
     private fun showStorage(openedScreen: LauncherScreen.Storage = LauncherScreen.Storage()) = screen.setContent {

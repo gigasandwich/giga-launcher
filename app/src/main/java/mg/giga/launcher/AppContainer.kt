@@ -72,7 +72,7 @@ class AppContainer(private val applicationContext: Context) {
     val homeAppChooser: HomeAppChooser = SettingsHomeAppChooser(applicationContext)
     val launcherSwitcher: LauncherSwitcher = HomeIntentLauncherSwitcher(applicationContext, homeAppChooser)
     val storageKeeper = StorageKeeper(inventory, settings, itemCatalog, navigator)
-    val itemEditor = ItemEditor(settings, itemCatalog, navigator)
+    val itemEditor = ItemEditor(settings, inventory, itemCatalog, navigator)
     val ownImageImporter = OwnImageImporter(
         applicationContext.contentResolver, ownImageStore, settings, launcherScope, Dispatchers.IO,
     )

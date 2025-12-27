@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
+import mg.giga.launcher.navigation.StorageTab
 import mg.giga.launcher.settings.LauncherSettings
 import mg.giga.launcher.state.LauncherFixture
 import org.junit.After
@@ -74,6 +75,19 @@ class CodeEntryViewModelTest {
         enter("1234")
         enter("1234")
         assertTrue(codeProtector.isCorrect("1234", checkNotNull(launcher.settings.value.value?.protectedCode)))
+    }
+
+    @Test
+    fun `the code shows hidden apps on top of home`() {
+        launcher.navigator.open(LauncherScreen.Storage(tab = StorageTab.Hidden))
+        openKeypad(CodePurpose.ShowHiddenApps)
+
+        enter("2741")
+
+        val visibleHiddenApps = LauncherScreen.Storage(tab = StorageTab.Hidden, areHiddenAppsVisible = true)
+        assertEquals(listOf(LauncherScreen.Home, visibleHiddenApps), launcher.navigator.openScreens.value)
+        launcher.navigator.closeHiddenApps()
+        assertEquals(listOf(LauncherScreen.Home), launcher.navigator.openScreens.value)
     }
 
     @Test

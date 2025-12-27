@@ -30,4 +30,9 @@ class MainActivity : ComponentActivity() {
         homeViewModel.clearSelection()
         appContainer.navigator.goHome()
     }
+
+    override fun onStop() {
+        super.onStop()
+        appContainer.navigator.closeHiddenApps()
+    }
 }

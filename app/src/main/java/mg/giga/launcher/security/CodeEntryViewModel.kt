@@ -10,10 +10,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.findItem
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.navigation.ScreenNavigator
+import mg.giga.launcher.navigation.StorageTab
 import mg.giga.launcher.settings.LauncherSettings
 import mg.giga.launcher.state.ItemCatalog
 import mg.giga.launcher.state.ItemLauncher
@@ -114,13 +116,20 @@ class CodeEntryViewModel(
             }
             is CodePurpose.EditItem -> {
                 val item = itemCatalog.items.value.findItem(currentPurpose.itemId)
-                if (item == null) navigator.goBack() else navigator.replaceCurrent(LauncherScreen.EditItem(item.id))
+                if (item == null) navigator.goBack() else navigator.replaceCurrent(openEditorFor(item))
             }
             CodePurpose.ChooseFirstCode -> navigator.goBack()
+            CodePurpose.ShowHiddenApps -> {
+                navigator.goBack()
+                navigator.replaceCurrent(LauncherScreen.Storage(tab = StorageTab.Hidden, areHiddenAppsVisible = true))
+            }
             CodePurpose.ChangeCode -> showStep(CodeStep.ChooseNewCode)
             null -> navigator.goBack()
         }
     }
+
+    private fun openEditorFor(item: Item): LauncherScreen =
+        if (item.isHidden) LauncherScreen.EditHiding(item.id) else LauncherScreen.EditItem(item.id)
 
     private fun showStep(step: CodeStep, message: String? = null) {
         mutableState.value = CodeEntryState(step = step, message = message)

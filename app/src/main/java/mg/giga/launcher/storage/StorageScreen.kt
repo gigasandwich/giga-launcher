@@ -27,8 +27,10 @@ import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.combos.Combo
 import mg.giga.launcher.combos.ItemPair
 import mg.giga.launcher.inventory.Inventory
+import mg.giga.launcher.items.Hiding
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
+import mg.giga.launcher.items.findItem
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.navigation.StorageTab
 import mg.giga.launcher.ui.components.Choice
@@ -46,6 +48,8 @@ data class StorageActions(
     val onTabChosen: (StorageTab) -> Unit = {},
     val onComboSaved: (ItemPair, List<AppId>) -> String = { _, _ -> "" },
     val onComboDeleted: (Combo) -> Unit = {},
+    val onShowHiddenApps: () -> Unit = {},
+    val onHideAnApp: () -> Unit = {},
     val onClose: () -> Unit = {},
 )
 
@@ -63,6 +67,7 @@ fun StorageScreen(
         when (screen.tab) {
             StorageTab.Apps -> StoredItems(items, inventory, actions)
             StorageTab.Combos -> CombosTab(items, combos, actions.onComboSaved, actions.onComboDeleted)
+            StorageTab.Hidden -> HiddenItems(items, inventory, screen.areHiddenAppsVisible, actions)
         }
         MetalButton("Back", actions.onClose, Modifier.fillMaxWidth())
     }
@@ -94,6 +99,50 @@ private fun ColumnScope.StoredItems(items: List<Item>, inventory: Inventory, act
                 PickUpButton(item.name, isCarried) { actions.onPickUp(item.id) }
             }
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.HiddenItems(
+    items: List<Item>,
+    inventory: Inventory,
+    areVisible: Boolean,
+    actions: StorageActions,
+) {
+    if (!areVisible) {
+        Text("Hidden apps look like something else, or stay out of sight. They never appear under Apps.")
+        MetalButton("Enter code to see them", actions.onShowHiddenApps, Modifier.fillMaxWidth(), isHighlighted = true)
+        Column(Modifier.weight(1f)) {}
+        return
+    }
+    val hiddenItems = items.filter { it.isHidden }
+    LazyColumn(Modifier.weight(1f).fillMaxWidth().sunkenScreen().padding(6.dp)) {
+        if (hiddenItems.isEmpty()) {
+            item { Text(text = "Nothing is hidden.", modifier = Modifier.padding(8.dp)) }
+        }
+        items(hiddenItems, key = { it.id.value }) { item ->
+            StoredItem(
+                name = item.realName,
+                details = describeHiding(item, items),
+                picture = item.picture,
+                onEdit = { actions.onEdit(item) },
+            ) {
+                if (!item.isOutOfSight) {
+                    PickUpButton(item.realName, inventory.isCarrying(item.id)) { actions.onPickUp(item.id) }
+                }
+            }
+        }
+    }
+    MetalButton("Hide an app", actions.onHideAnApp, Modifier.fillMaxWidth(), isHighlighted = true)
+}
+
+private fun describeHiding(hiddenItem: Item, items: List<Item>): String {
+    fun nameOf(itemId: AppId) = items.findItem(itemId)?.name ?: "a missing item"
+    return when (val hiding = hiddenItem.hiding) {
+        is Hiding.BehindCode -> "Looks like ${hiding.disguise.name}. Opens with the code."
+        is Hiding.BehindCombination ->
+            "Out of sight. Opens with ${nameOf(hiding.firstItemId)} + ${nameOf(hiding.secondItemId)}."
+        null -> ""
     }
 }
 

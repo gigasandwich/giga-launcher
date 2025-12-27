@@ -34,6 +34,7 @@ data class EditItemActions(
     val onChanged: ((ItemChanges) -> ItemChanges) -> Unit,
     val onPreferredAppChosen: (AppId) -> Unit,
     val onImagesAdded: (List<Uri>) -> Unit,
+    val onHide: () -> Unit,
     val onSave: () -> Unit,
     val onCancel: () -> Unit,
 )
@@ -81,6 +82,7 @@ fun EditItemScreen(
             LabeledCheckbox("Ask for a code before opening", changes.asksForCode) { isChecked ->
                 actions.onChanged { it.copy(asksForCode = isChecked) }
             }
+            MetalButton("Hide this app as something else", actions.onHide, Modifier.fillMaxWidth())
         }
         SaveOrCancel(draft.message, actions.onSave, actions.onCancel)
     }

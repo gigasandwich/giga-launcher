@@ -6,7 +6,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.apps.AppRole
+import mg.giga.launcher.combos.ComboRules
+import mg.giga.launcher.combos.ItemPair
+import mg.giga.launcher.inventory.Inventory
+import mg.giga.launcher.items.Disguise
+import mg.giga.launcher.items.Hiding
+import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemChanges
+import mg.giga.launcher.items.findItem
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.navigation.ScreenNavigator
@@ -23,6 +30,7 @@ data class ItemDraft(
 
 class ItemEditor(
     private val settings: SavedState<LauncherSettings>,
+    private val inventory: SavedState<Inventory>,
     private val itemCatalog: ItemCatalog,
     private val navigator: ScreenNavigator,
 ) {
@@ -46,18 +54,28 @@ class ItemEditor(
 
     fun save() {
         val currentDraft = draft.value ?: return
+        val item = itemCatalog.items.value.findItem(currentDraft.itemId) ?: return cancel()
         val changes = currentDraft.changes.withoutBlanks()
-        if (changes.asksForCode && settings.value.value?.protectedCode == null) {
-            showMessage("You have a code now. Save again to use it.")
-            navigator.open(LauncherScreen.EnterCode(CodePurpose.ChooseFirstCode))
-        } else {
-            saveChanges(currentDraft, changes)
+        val needsCode = changes.asksForCode || changes.hiding != null
+        val problem = findProblemWith(changes.hiding, item)
+        when {
+            problem != null -> showMessage(problem)
+            needsCode && settings.value.value?.protectedCode == null -> {
+                showMessage("You have a code now. Save again to use it.")
+                navigator.open(LauncherScreen.EnterCode(CodePurpose.ChooseFirstCode))
+            }
+            else -> saveChanges(currentDraft, changes)
         }
     }
 
     fun cancel() {
         mutableDraft.value = null
         navigator.goBack()
+    }
+
+    fun stopHiding() {
+        change { it.copy(hiding = null) }
+        save()
     }
 
     private fun saveChanges(savedDraft: ItemDraft, changes: ItemChanges) {
@@ -68,9 +86,31 @@ class ItemEditor(
             } else {
                 currentSettings.preferredApps
             }
-            currentSettings.withItemChanges(savedDraft.itemId, changes).copy(preferredApps = preferredApps)
+            currentSettings.withItemChanges(savedDraft.itemId, changes).copy(
+                preferredApps = if (changes.hiding == null) {
+                    preferredApps
+                } else {
+                    preferredApps.filterValues { it != savedDraft.itemId }
+                },
+            )
         }
+        if (changes.hiding is Hiding.BehindCombination) inventory.change { it.remove(savedDraft.itemId) }
         cancel()
+    }
+
+    private fun findProblemWith(hiding: Hiding?, item: Item): String? = when (hiding) {
+        null -> null
+        is Hiding.BehindCode -> if (hiding.disguise.name.isBlank()) "Give it a fake name." else null
+        is Hiding.BehindCombination -> {
+            val pair = ItemPair(hiding.firstItemId, hiding.secondItemId)
+            val comboRules = ComboRules(itemCatalog.items.value, settings.value.value?.combos.orEmpty())
+            when {
+                pair.firstItemId == pair.secondItemId -> "Pick two different items."
+                item.id in listOf(pair.firstItemId, pair.secondItemId) -> "It can't open itself."
+                comboRules.isPairTaken(pair, exceptItemId = item.id) -> "That pair is already used."
+                else -> null
+            }
+        }
     }
 
     private fun showMessage(message: String) = mutableDraft.update { it?.copy(message = message) }
@@ -81,4 +121,12 @@ class ItemEditor(
 private fun ItemChanges.withoutBlanks(): ItemChanges = copy(
     name = name?.trim()?.takeUnless { it.isEmpty() },
     description = description?.trim(),
+    asksForCode = asksForCode && hiding == null,
+)
+
+fun disguiseAs(imitatedItem: Item) = Disguise(
+    name = imitatedItem.name,
+    description = imitatedItem.description,
+    picture = imitatedItem.picture,
+    imitatedAppId = imitatedItem.id,
 )

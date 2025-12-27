@@ -16,6 +16,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.editing.EditItemActions
 import mg.giga.launcher.editing.EditItemScreen
+import mg.giga.launcher.hiding.ChooseAppToHideScreen
+import mg.giga.launcher.hiding.EditHidingActions
+import mg.giga.launcher.hiding.EditHidingScreen
+import mg.giga.launcher.hiding.createFirstDisguise
 import mg.giga.launcher.home.HomeActions
 import mg.giga.launcher.home.HomeScreen
 import mg.giga.launcher.home.HomeUiState
@@ -55,7 +59,7 @@ fun LauncherContent(
     BackHandler {
         when (openScreens.last()) {
             LauncherScreen.Home -> homeViewModel.clearSelection()
-            is LauncherScreen.EditItem -> appContainer.itemEditor.cancel()
+            is LauncherScreen.EditItem, is LauncherScreen.EditHiding -> appContainer.itemEditor.cancel()
             else -> appContainer.navigator.goBack()
         }
     }
@@ -91,6 +95,13 @@ fun LauncherContent(
                         )
                     }
                     is LauncherScreen.EditItem -> EditedItem(screen.itemId, uiState.items, settings, appContainer, screenModifier)
+                    is LauncherScreen.EditHiding -> EditedHiding(screen.itemId, uiState.items, settings, appContainer, screenModifier)
+                    LauncherScreen.ChooseAppToHide -> ChooseAppToHideScreen(
+                        items = uiState.items,
+                        onChosen = { appContainer.navigator.replaceCurrent(LauncherScreen.EditHiding(it.id)) },
+                        onClose = appContainer.navigator::goBack,
+                        modifier = screenModifier,
+                    )
                 }
             }
         }
@@ -119,10 +130,14 @@ private fun createStorageActions(appContainer: AppContainer, screen: LauncherScr
     val navigator = appContainer.navigator
     return StorageActions(
         onPickUp = { itemId -> appContainer.storageKeeper.pickUp(itemId, screen.targetSlotIndex) },
-        onEdit = { navigator.open(LauncherScreen.EditItem(it.id)) },
+        onEdit = { item ->
+            navigator.open(if (item.isHidden) LauncherScreen.EditHiding(item.id) else LauncherScreen.EditItem(item.id))
+        },
         onTabChosen = { tab -> navigator.replaceCurrent(screen.copy(tab = tab)) },
         onComboSaved = appContainer.storageKeeper::saveCombo,
         onComboDeleted = appContainer.storageKeeper::deleteCombo,
+        onShowHiddenApps = { navigator.open(LauncherScreen.EnterCode(CodePurpose.ShowHiddenApps)) },
+        onHideAnApp = { navigator.open(LauncherScreen.ChooseAppToHide) },
         onClose = navigator::goHome,
     )
 }
@@ -180,6 +195,7 @@ private fun EditedItem(
             onImagesAdded = { imageAddresses ->
                 appContainer.ownImageImporter.add(imageAddresses) { picture -> editor.change { it.copy(picture = picture) } }
             },
+            onHide = { appContainer.navigator.replaceCurrent(LauncherScreen.EditHiding(itemId)) },
             onSave = editor::save,
             onCancel = editor::cancel,
         ),
@@ -189,6 +205,38 @@ private fun EditedItem(
 
 private fun findAppChoices(items: List<Item>): List<Choice<AppId>> =
     items.filter { !it.isHidden && it.customAction == null }.sortedBy { it.name.lowercase() }.map { Choice(it.id, it.name) }
+
+@Composable
+private fun EditedHiding(
+    itemId: AppId,
+    items: List<Item>,
+    settings: LauncherSettings,
+    appContainer: AppContainer,
+    modifier: Modifier,
+) {
+    val item = items.findItem(itemId) ?: return CloseMissingItem(appContainer)
+    val editor = appContainer.itemEditor
+    val draft by editor.draft.collectAsStateWithLifecycle()
+    LaunchedEffect(itemId) {
+        editor.start(itemId)
+        editor.change { changes -> changes.copy(hiding = changes.hiding ?: createFirstDisguise(item, items)) }
+    }
+    val currentDraft = draft?.takeIf { it.itemId == itemId } ?: return
+    EditHidingScreen(
+        item = item,
+        draft = currentDraft,
+        items = items,
+        ownImages = settings.ownImages,
+        actions = EditHidingActions(
+            onHidingChanged = { hiding -> editor.change { it.copy(hiding = hiding) } },
+            onImagesAdded = { appContainer.ownImageImporter.add(it) {} },
+            onStopHiding = editor::stopHiding,
+            onSave = editor::save,
+            onCancel = editor::cancel,
+        ),
+        modifier = modifier,
+    )
+}
 
 private val LauncherSettings.ownImages: List<ItemPicture.OwnImage>
     get() = ownImageFileNames.map(ItemPicture::OwnImage)

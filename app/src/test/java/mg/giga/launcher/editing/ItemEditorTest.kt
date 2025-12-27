@@ -1,6 +1,9 @@
 package mg.giga.launcher.editing
 
 import mg.giga.launcher.apps.AppRole
+import mg.giga.launcher.combos.Combo
+import mg.giga.launcher.inventory.Inventory
+import mg.giga.launcher.items.Hiding
 import mg.giga.launcher.items.findItem
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
@@ -14,7 +17,7 @@ import org.junit.Test
 
 class ItemEditorTest {
     private val launcher = LauncherFixture()
-    private val editor = ItemEditor(launcher.settings, launcher.itemCatalog, launcher.navigator)
+    private val editor = ItemEditor(launcher.settings, launcher.inventory, launcher.itemCatalog, launcher.navigator)
     private val maps get() = checkNotNull(launcher.itemCatalog.items.value.findItem(launcher.maps))
 
     @Test
@@ -64,6 +67,47 @@ class ItemEditorTest {
         editor.save()
 
         assertEquals(mapOf(AppRole.Phone to launcher.camera), launcher.settings.value.value?.preferredApps)
+    }
+
+    @Test
+    fun `an app hidden behind two items leaves the inventory`() {
+        chooseCode()
+        launcher.inventory.change { Inventory().pickUp(launcher.maps) }
+
+        hideMapsBehindPhoneAndCamera()
+
+        assertTrue(maps.isOutOfSight)
+        assertFalse(checkNotNull(launcher.savedInventory).isCarrying(launcher.maps))
+    }
+
+    @Test
+    fun `a pair that already opens something can't hide an app`() {
+        chooseCode()
+        launcher.settings.change {
+            it.copy(combos = listOf(Combo(launcher.camera, launcher.phone, listOf(launcher.phone))))
+        }
+
+        hideMapsBehindPhoneAndCamera()
+
+        assertEquals("That pair is already used.", editor.draft.value?.message)
+        assertFalse(maps.isHidden)
+    }
+
+    @Test
+    fun `a hidden app can become visible again`() {
+        chooseCode()
+        hideMapsBehindPhoneAndCamera()
+        editor.start(launcher.maps)
+
+        editor.stopHiding()
+
+        assertFalse(maps.isHidden)
+    }
+
+    private fun hideMapsBehindPhoneAndCamera() {
+        editor.start(launcher.maps)
+        editor.change { it.copy(hiding = Hiding.BehindCombination(launcher.phone, launcher.camera)) }
+        editor.save()
     }
 
     private fun chooseCode() =

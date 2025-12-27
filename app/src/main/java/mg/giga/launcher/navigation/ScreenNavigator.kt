@@ -20,4 +20,13 @@ class ScreenNavigator {
     fun goBack() = mutableOpenScreens.update { screens -> if (screens.size > 1) screens.dropLast(1) else screens }
 
     fun goHome() = mutableOpenScreens.update { it.take(1) }
+
+    fun closeHiddenApps() = mutableOpenScreens.update { screens ->
+        val currentScreen = screens.last()
+        if (currentScreen is LauncherScreen.Storage && currentScreen.areHiddenAppsVisible) {
+            screens.take(1)
+        } else {
+            screens.map { if (it is LauncherScreen.Storage) it.copy(areHiddenAppsVisible = false) else it }
+        }
+    }
 }

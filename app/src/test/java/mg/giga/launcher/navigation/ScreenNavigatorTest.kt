@@ -1,5 +1,6 @@
 package mg.giga.launcher.navigation
 
+import mg.giga.launcher.apps.AppId
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -33,5 +34,17 @@ class ScreenNavigatorTest {
         navigator.goHome()
 
         assertEquals(listOf(LauncherScreen.Home), navigator.openScreens.value)
+    }
+
+    @Test
+    fun `hidden apps ask for the code again even under another screen`() {
+        val lockedStorage = LauncherScreen.Storage(tab = StorageTab.Hidden)
+        val editing = LauncherScreen.EditHiding(AppId("radio"))
+        navigator.open(lockedStorage.copy(areHiddenAppsVisible = true))
+        navigator.open(editing)
+
+        navigator.closeHiddenApps()
+
+        assertEquals(listOf(LauncherScreen.Home, lockedStorage, editing), navigator.openScreens.value)
     }
 }

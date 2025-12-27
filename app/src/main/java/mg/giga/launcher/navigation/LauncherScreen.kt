@@ -8,6 +8,7 @@ sealed interface LauncherScreen {
     data class Storage(
         val targetSlotIndex: Int? = null,
         val tab: StorageTab = StorageTab.Apps,
+        val areHiddenAppsVisible: Boolean = false,
     ) : LauncherScreen
 
     data class Inspect(val itemId: AppId) : LauncherScreen
@@ -15,13 +16,18 @@ sealed interface LauncherScreen {
     data class EnterCode(val purpose: CodePurpose) : LauncherScreen
 
     data class EditItem(val itemId: AppId) : LauncherScreen
+
+    data class EditHiding(val itemId: AppId) : LauncherScreen
+
+    data object ChooseAppToHide : LauncherScreen
 }
 
-enum class StorageTab { Apps, Combos }
+enum class StorageTab { Apps, Combos, Hidden }
 
 sealed interface CodePurpose {
     data class OpenItem(val itemId: AppId) : CodePurpose
     data object ChooseFirstCode : CodePurpose
     data class EditItem(val itemId: AppId) : CodePurpose
+    data object ShowHiddenApps : CodePurpose
     data object ChangeCode : CodePurpose
 }

@@ -33,6 +33,12 @@ data class Inventory(
             .copy(lastDroppedItem = DroppedItem(droppedAppId, slotIndex))
     }
 
+    fun remove(appId: AppId): Inventory {
+        val hasDroppedIt = lastDroppedItem?.appId == appId
+        return withSlots(slots.map { carriedId -> carriedId.takeIf { it != appId } })
+            .copy(lastDroppedItem = lastDroppedItem.takeUnless { hasDroppedIt })
+    }
+
     fun undoDrop(): Inventory {
         val droppedItem = lastDroppedItem ?: return this
         val isOriginalSlotFree = slots.getOrNull(droppedItem.originalSlotIndex) == null

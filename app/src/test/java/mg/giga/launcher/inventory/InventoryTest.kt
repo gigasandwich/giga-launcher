@@ -123,4 +123,12 @@ class InventoryTest {
 
         assertEquals(listOf(radio, flashlight), inventory.slots.take(2))
     }
+
+    @Test
+    fun `a removed app can't come back with undo`() {
+        val radio = AppId("radio")
+        val inventory = Inventory().pickUp(radio).drop(slotIndex = 0)
+
+        assertEquals(Inventory(), inventory.remove(radio).undoDrop())
+    }
 }
