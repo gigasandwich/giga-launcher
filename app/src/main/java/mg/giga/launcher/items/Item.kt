@@ -43,9 +43,9 @@ private fun createAppItem(app: InstalledApp, changes: ItemChanges): Item {
 
 private fun CustomItem.toItem(changes: ItemChanges): Item = Item(
     id = id,
-    realName = name,
-    realPicture = picture ?: ItemPicture.AppIcon(id),
-    description = description,
+    realName = changes.name ?: name,
+    realPicture = changes.picture ?: picture ?: ItemPicture.AppIcon(id),
+    description = changes.description ?: description,
     asksForCode = changes.asksForCode,
     hiding = changes.hiding,
     customAction = action,

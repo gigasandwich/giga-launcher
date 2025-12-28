@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mg.giga.launcher.apps.AppId
+import mg.giga.launcher.custom.CreateItemScreen
 import mg.giga.launcher.editing.EditItemActions
 import mg.giga.launcher.editing.EditItemScreen
 import mg.giga.launcher.hiding.ChooseAppToHideScreen
@@ -102,6 +103,16 @@ fun LauncherContent(
                         onClose = appContainer.navigator::goBack,
                         modifier = screenModifier,
                     )
+                    LauncherScreen.CreateItem -> CreateItemScreen(
+                        ownImages = settings.ownImages,
+                        onImagesAdded = { appContainer.ownImageImporter.add(it) {} },
+                        onSave = { newItem ->
+                            appContainer.customItemMaker.create(newItem)
+                                .also { problem -> if (problem == null) appContainer.navigator.goBack() }
+                        },
+                        onCancel = appContainer.navigator::goBack,
+                        modifier = screenModifier,
+                    )
                 }
             }
         }
@@ -138,6 +149,7 @@ private fun createStorageActions(appContainer: AppContainer, screen: LauncherScr
         onComboDeleted = appContainer.storageKeeper::deleteCombo,
         onShowHiddenApps = { navigator.open(LauncherScreen.EnterCode(CodePurpose.ShowHiddenApps)) },
         onHideAnApp = { navigator.open(LauncherScreen.ChooseAppToHide) },
+        onCreateItem = { navigator.open(LauncherScreen.CreateItem) },
         onClose = navigator::goHome,
     )
 }
@@ -196,6 +208,10 @@ private fun EditedItem(
                 appContainer.ownImageImporter.add(imageAddresses) { picture -> editor.change { it.copy(picture = picture) } }
             },
             onHide = { appContainer.navigator.replaceCurrent(LauncherScreen.EditHiding(itemId)) },
+            onDelete = {
+                editor.cancel()
+                appContainer.customItemMaker.delete(itemId)
+            },
             onSave = editor::save,
             onCancel = editor::cancel,
         ),

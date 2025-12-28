@@ -19,6 +19,7 @@ import mg.giga.launcher.apps.PackageManagerAppCatalog
 import mg.giga.launcher.apps.PackageManagerAppIconLoader
 import mg.giga.launcher.apps.findCategoryTitle
 import mg.giga.launcher.battery.BroadcastBatteryMonitor
+import mg.giga.launcher.custom.CustomItemMaker
 import mg.giga.launcher.editing.ItemEditor
 import mg.giga.launcher.home.HomeAppChooser
 import mg.giga.launcher.home.HomeViewModel
@@ -76,6 +77,7 @@ class AppContainer(private val applicationContext: Context) {
     val ownImageImporter = OwnImageImporter(
         applicationContext.contentResolver, ownImageStore, settings, launcherScope, Dispatchers.IO,
     )
+    val customItemMaker = CustomItemMaker(settings, inventory)
 
     private val itemLauncher = ItemLauncher(
         itemOpener = ItemOpener(

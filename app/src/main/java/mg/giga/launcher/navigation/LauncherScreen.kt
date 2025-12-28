@@ -20,6 +20,8 @@ sealed interface LauncherScreen {
     data class EditHiding(val itemId: AppId) : LauncherScreen
 
     data object ChooseAppToHide : LauncherScreen
+
+    data object CreateItem : LauncherScreen
 }
 
 enum class StorageTab { Apps, Combos, Hidden }

@@ -50,6 +50,7 @@ data class StorageActions(
     val onComboDeleted: (Combo) -> Unit = {},
     val onShowHiddenApps: () -> Unit = {},
     val onHideAnApp: () -> Unit = {},
+    val onCreateItem: () -> Unit = {},
     val onClose: () -> Unit = {},
 )
 
@@ -100,6 +101,7 @@ private fun ColumnScope.StoredItems(items: List<Item>, inventory: Inventory, act
             }
         }
     }
+    if (!isSearching) MetalButton("Create an item", actions.onCreateItem, Modifier.fillMaxWidth())
 }
 
 @Composable

@@ -35,6 +35,7 @@ data class EditItemActions(
     val onPreferredAppChosen: (AppId) -> Unit,
     val onImagesAdded: (List<Uri>) -> Unit,
     val onHide: () -> Unit,
+    val onDelete: () -> Unit,
     val onSave: () -> Unit,
     val onCancel: () -> Unit,
 )
@@ -83,6 +84,9 @@ fun EditItemScreen(
                 actions.onChanged { it.copy(asksForCode = isChecked) }
             }
             MetalButton("Hide this app as something else", actions.onHide, Modifier.fillMaxWidth())
+            if (item.customAction != null) {
+                MetalButton("Delete this item", actions.onDelete, Modifier.fillMaxWidth())
+            }
         }
         SaveOrCancel(draft.message, actions.onSave, actions.onCancel)
     }
