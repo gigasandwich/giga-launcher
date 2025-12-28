@@ -21,6 +21,8 @@ sealed interface LauncherScreen {
 
     data object ChooseAppToHide : LauncherScreen
 
+    data object Setup : LauncherScreen
+
     data object CreateItem : LauncherScreen
 }
 

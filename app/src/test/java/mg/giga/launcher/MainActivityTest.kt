@@ -95,6 +95,15 @@ class MainActivityTest {
         screen.onNodeWithContentDescription("Slot 1, Radio").assertIsDisplayed()
     }
 
+    @Test
+    fun `setup changes the name on the portrait`() {
+        screen.onNodeWithText("Setup").performClick()
+        screen.onNodeWithContentDescription("Your name").performTextReplacement("Giga")
+        screen.onNodeWithText("Done").performClick()
+
+        screen.onNodeWithText("Giga").assertIsDisplayed()
+    }
+
     private fun tapPhone() {
         screen.waitUntilAtLeastOneExists(hasContentDescription("Slot 1, Phone"), timeoutMillis = 5_000)
         screen.onNodeWithContentDescription("Slot 1, Phone").performClick()

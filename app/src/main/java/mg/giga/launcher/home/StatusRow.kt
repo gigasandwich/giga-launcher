@@ -2,6 +2,7 @@ package mg.giga.launcher.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +46,7 @@ fun StatusRow(
     portraitFileName: String?,
     batteryPercentage: Int?,
     lastOpenedItem: Item?,
+    onPortraitTapped: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val condition = batteryPercentage?.let { BatteryCondition.fromPercentage(it) }
@@ -51,6 +54,7 @@ fun StatusRow(
         SideCase(
             title = ownerName.ifBlank { "You" },
             titleBackground = Color(0xFF060609),
+            modifier = Modifier.clickable(onClickLabel = "Open setup", role = Role.Button, onClick = onPortraitTapped),
         ) {
             Portrait(condition, portraitFileName, Modifier.fillMaxSize().sunkenScreen())
         }
@@ -67,10 +71,11 @@ fun StatusRow(
 private fun SideCase(
     title: String,
     titleBackground: Color = Color.Transparent,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = Modifier.width(88.dp).fillMaxHeight().brassCase(),
+        modifier = modifier.width(88.dp).fillMaxHeight().brassCase(),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(

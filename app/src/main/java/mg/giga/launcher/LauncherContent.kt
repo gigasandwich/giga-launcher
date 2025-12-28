@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mg.giga.launcher.apps.AppId
@@ -30,11 +31,14 @@ import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
 import mg.giga.launcher.items.findItem
 import mg.giga.launcher.messages.findMessagesOf
+import mg.giga.launcher.messages.openNotificationAccess
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.security.CodeEntryViewModel
 import mg.giga.launcher.security.KeypadScreen
 import mg.giga.launcher.settings.LauncherSettings
+import mg.giga.launcher.setup.SetupActions
+import mg.giga.launcher.setup.SetupScreen
 import mg.giga.launcher.storage.StorageActions
 import mg.giga.launcher.storage.StorageScreen
 import mg.giga.launcher.ui.components.Choice
@@ -104,6 +108,7 @@ fun LauncherContent(
                         onClose = appContainer.navigator::goBack,
                         modifier = screenModifier,
                     )
+                    LauncherScreen.Setup -> OpenedSetup(settings, uiState.items, appContainer, screenModifier)
                     LauncherScreen.CreateItem -> CreateItemScreen(
                         ownImages = settings.ownImages,
                         onImagesAdded = { appContainer.ownImageImporter.add(it) {} },
@@ -134,6 +139,10 @@ private fun createHomeActions(appContainer: AppContainer, homeViewModel: HomeVie
     onOpenStorage = {
         homeViewModel.clearSelection()
         appContainer.navigator.open(LauncherScreen.Storage())
+    },
+    onOpenSetup = {
+        homeViewModel.clearSelection()
+        appContainer.navigator.open(LauncherScreen.Setup)
     },
     onExit = { appContainer.launcherSwitcher.switchTo(appContainer.settings.value.value?.otherLauncherId) },
 )
@@ -254,6 +263,40 @@ private fun EditedHiding(
             onStopHiding = editor::stopHiding,
             onSave = editor::save,
             onCancel = editor::cancel,
+        ),
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun OpenedSetup(
+    settings: LauncherSettings,
+    items: List<Item>,
+    appContainer: AppContainer,
+    modifier: Modifier,
+) {
+    val context = LocalContext.current
+    val otherLaunchers = remember {
+        appContainer.launcherSwitcher.findOtherLaunchers().map { Choice(it.id, it.name) }
+    }
+    val defaultApps by appContainer.itemCatalog.defaultApps.collectAsStateWithLifecycle()
+    SetupScreen(
+        settings = settings,
+        otherLaunchers = otherLaunchers,
+        items = items,
+        defaultApps = defaultApps,
+        actions = SetupActions(
+            onChanged = appContainer.settings::change,
+            onImagesAdded = { imageAddresses ->
+                appContainer.ownImageImporter.add(imageAddresses) { picture ->
+                    appContainer.settings.change { it.copy(portraitFileName = picture.fileName) }
+                }
+            },
+            onSwitchLauncher = { appContainer.launcherSwitcher.switchTo(settings.otherLauncherId) },
+            onChooseHomeApp = appContainer.homeAppChooser::open,
+            onAllowMessages = { openNotificationAccess(context) },
+            onChangeCode = { appContainer.navigator.open(LauncherScreen.EnterCode(CodePurpose.ChangeCode)) },
+            onClose = appContainer.navigator::goHome,
         ),
         modifier = modifier,
     )

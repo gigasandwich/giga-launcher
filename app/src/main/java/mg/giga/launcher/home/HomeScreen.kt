@@ -44,6 +44,7 @@ data class HomeActions(
     val onUndoDrop: () -> Unit = {},
     val onCancel: () -> Unit = {},
     val onOpenStorage: () -> Unit = {},
+    val onOpenSetup: () -> Unit = {},
     val onExit: () -> Unit = {},
 )
 
@@ -80,7 +81,10 @@ private fun ColumnScope.SideColumnBlocks(uiState: HomeUiState, actions: HomeActi
                 textStyle = MaterialTheme.typography.headlineLarge,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row { SmallMenuButton("Storage", actions.onOpenStorage) }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                SmallMenuButton("Storage", actions.onOpenStorage)
+                SmallMenuButton("Setup", actions.onOpenSetup)
+            }
             InventoryPages(
                 uiState = uiState,
                 slotsPerRow = 2,
@@ -102,6 +106,7 @@ private fun ColumnScope.StackedBlocks(uiState: HomeUiState, actions: HomeActions
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 SmallMenuButton("Storage", actions.onOpenStorage)
+                SmallMenuButton("Setup", actions.onOpenSetup)
                 SmallMenuButton("Exit", actions.onExit)
             }
             HomeBlock.Description -> Row(
@@ -131,6 +136,7 @@ private fun StatusBlock(uiState: HomeUiState, actions: HomeActions) {
         portraitFileName = uiState.settings.portraitFileName,
         batteryPercentage = uiState.batteryPercentage,
         lastOpenedItem = uiState.lastOpenedItem,
+        onPortraitTapped = actions.onOpenSetup,
     )
 }
 
