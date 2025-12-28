@@ -18,6 +18,8 @@ import mg.giga.launcher.combos.ComboRules
 import mg.giga.launcher.combos.ItemPair
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Item
+import mg.giga.launcher.messages.MessageInbox
+import mg.giga.launcher.messages.countMessages
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.navigation.ScreenNavigator
 import mg.giga.launcher.settings.LauncherSettings
@@ -34,6 +36,7 @@ class HomeViewModel(
     private val messageBoard: MessageBoard,
     private val batteryMonitor: BatteryMonitor,
     private val navigator: ScreenNavigator,
+    messageInbox: MessageInbox,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = mutableUiState.asStateFlow()
@@ -49,6 +52,10 @@ class HomeViewModel(
         }
         updateStateFrom(itemLauncher.lastOpenedItemId) { state, itemId -> state.copy(lastOpenedItemId = itemId) }
         updateStateFrom(messageBoard.message) { state, message -> state.copy(message = message) }
+        val messageCounts = combine(
+            messageInbox.messages, itemCatalog.items, itemCatalog.defaultApps, ::countMessages,
+        )
+        updateStateFrom(messageCounts) { state, counts -> state.copy(messageCounts = counts) }
     }
 
     fun onScreenShown() {

@@ -29,6 +29,7 @@ import mg.giga.launcher.inspect.InspectScreen
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
 import mg.giga.launcher.items.findItem
+import mg.giga.launcher.messages.findMessagesOf
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.security.CodeEntryViewModel
@@ -163,9 +164,13 @@ private fun InspectedItem(
     modifier: Modifier,
 ) {
     val item = uiState.items.findItem(itemId) ?: return CloseMissingItem(appContainer)
+    val messages by appContainer.notificationInbox.messages.collectAsStateWithLifecycle()
+    val defaultApps by appContainer.itemCatalog.defaultApps.collectAsStateWithLifecycle()
     InspectScreen(
         item = item,
         message = uiState.message,
+        waitingMessages = findMessagesOf(item, messages, defaultApps),
+        onMessageOpened = appContainer.notificationInbox::open,
         onEquip = {
             if (!item.needsCode) appContainer.navigator.goHome()
             homeViewModel.equip(item)

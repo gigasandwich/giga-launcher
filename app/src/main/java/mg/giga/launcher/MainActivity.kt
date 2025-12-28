@@ -12,7 +12,7 @@ import mg.giga.launcher.home.HomeViewModel
 import mg.giga.launcher.security.CodeEntryViewModel
 
 class MainActivity : ComponentActivity() {
-    private val appContainer by lazy { AppContainer(applicationContext) }
+    private val appContainer by lazy { (application as LauncherApplication).appContainer }
     private val homeViewModel: HomeViewModel by viewModels { appContainer.viewModelFactory }
     private val codeEntryViewModel: CodeEntryViewModel by viewModels { appContainer.viewModelFactory }
 

@@ -146,6 +146,7 @@ private fun InventoryPage(
                         isEmpty = itemId == null,
                         item = itemId?.let { uiState.items.findItem(it) },
                         areItemsLoaded = uiState.items.isNotEmpty(),
+                        messageCount = itemId?.let { uiState.messageCounts[it] } ?: 0,
                         highlightColor = findHighlightColor(slotIndex, uiState, dragState),
                         isDragged = slotIndex == dragState.draggedSlotIndex,
                         isSelected = slotIndex == uiState.selectedSlotIndex,
@@ -172,6 +173,7 @@ private fun InventorySlot(
     isEmpty: Boolean,
     item: Item?,
     areItemsLoaded: Boolean,
+    messageCount: Int,
     highlightColor: Color?,
     isDragged: Boolean,
     isSelected: Boolean,
@@ -198,6 +200,7 @@ private fun InventorySlot(
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Box(Modifier.weight(1f, fill = false).size(PICTURE_SIZE)) {
                     item?.let { ItemImage(it.picture, Modifier.fillMaxSize()) }
+                    if (messageCount > 0) MessageCount(messageCount, Modifier.align(Alignment.BottomStart))
                 }
                 Text(
                     text = itemName,
@@ -220,5 +223,15 @@ private fun CodeTag(modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleSmall,
         color = Color(0xFFFFB3AA),
         modifier = modifier.background(Color.Black).padding(horizontal = 4.dp),
+    )
+}
+
+@Composable
+private fun MessageCount(messageCount: Int, modifier: Modifier = Modifier) {
+    Text(
+        text = messageCount.toString(),
+        style = MaterialTheme.typography.titleMedium,
+        color = Color(0xFF3DF053),
+        modifier = modifier,
     )
 }

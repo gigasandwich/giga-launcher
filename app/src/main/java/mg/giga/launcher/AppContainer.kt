@@ -29,6 +29,7 @@ import mg.giga.launcher.inventory.DataStoreInventoryRepository
 import mg.giga.launcher.items.BrowserLinkOpener
 import mg.giga.launcher.items.ClockTimerStarter
 import mg.giga.launcher.items.ItemOpener
+import mg.giga.launcher.messages.NotificationInbox
 import mg.giga.launcher.navigation.ScreenNavigator
 import mg.giga.launcher.pictures.CachedItemPictureLoader
 import mg.giga.launcher.pictures.FileOwnImageStore
@@ -77,6 +78,7 @@ class AppContainer(private val applicationContext: Context) {
     val ownImageImporter = OwnImageImporter(
         applicationContext.contentResolver, ownImageStore, settings, launcherScope, Dispatchers.IO,
     )
+    val notificationInbox = NotificationInbox()
     val customItemMaker = CustomItemMaker(settings, inventory)
 
     private val itemLauncher = ItemLauncher(
@@ -100,6 +102,7 @@ class AppContainer(private val applicationContext: Context) {
                 messageBoard = messageBoard,
                 batteryMonitor = BroadcastBatteryMonitor(applicationContext),
                 navigator = navigator,
+                messageInbox = notificationInbox,
             )
         }
         initializer {

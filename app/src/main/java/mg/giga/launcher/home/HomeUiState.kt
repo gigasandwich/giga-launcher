@@ -18,6 +18,7 @@ data class HomeUiState(
     val slotMode: SlotMode = SlotMode.Selecting,
     val lastOpenedItemId: AppId? = null,
     val message: String? = null,
+    val messageCounts: Map<AppId, Int> = emptyMap(),
 ) {
     val selectedItemId: AppId?
         get() = selectedSlotIndex?.let { slotIndex -> inventory.slots.getOrNull(slotIndex) }

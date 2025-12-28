@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mg.giga.launcher.items.Item
+import mg.giga.launcher.messages.WaitingMessage
+import mg.giga.launcher.messages.WaitingMessageList
 import mg.giga.launcher.ui.components.MetalButton
 import mg.giga.launcher.ui.components.ScreenFrame
 import mg.giga.launcher.ui.components.rememberItemPicture
@@ -30,12 +32,15 @@ private const val RADIANS_PER_PIXEL = 0.006f
 fun InspectScreen(
     item: Item,
     message: String?,
+    waitingMessages: List<WaitingMessage>,
+    onMessageOpened: (WaitingMessage) -> Unit,
     onEquip: () -> Unit,
     onEnterCode: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var rotation by remember(item.id) { mutableStateOf(Rotation()) }
+    val hasMessages = waitingMessages.isNotEmpty()
 
     ScreenFrame(title = item.name, modifier = modifier) {
         TurnableItem(
@@ -44,12 +49,16 @@ fun InspectScreen(
             onRotated = { turnChange, tiltChange -> rotation = rotation.turnedBy(turnChange, tiltChange) },
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
-        TurnButtons(onTurned = { turnChange -> rotation = rotation.turnedBy(turnChange) })
+        if (hasMessages) {
+            WaitingMessageList(waitingMessages, onMessageOpened, Modifier.weight(2f))
+        } else {
+            TurnButtons(onTurned = { turnChange -> rotation = rotation.turnedBy(turnChange) })
+        }
         when {
             item.needsCode && rotation.isBackVisible ->
                 MetalButton("Enter code", onEnterCode, isHighlighted = true, modifier = Modifier.fillMaxWidth())
             message != null -> Text(text = message)
-            else -> Text(text = item.description)
+            !hasMessages -> Text(text = item.description)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetalButton("Equip", onEquip, isHighlighted = true, modifier = Modifier.weight(1f))

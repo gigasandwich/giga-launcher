@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import mg.giga.launcher.combos.Combo
 import mg.giga.launcher.inventory.Inventory
+import mg.giga.launcher.messages.NotificationInbox
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
 import mg.giga.launcher.state.LauncherFixture
@@ -35,6 +36,7 @@ class HomeViewModelTest {
             messageBoard = launcher.messageBoard,
             batteryMonitor = launcher.batteryMonitor,
             navigator = launcher.navigator,
+            messageInbox = NotificationInbox(),
         )
     }
 
