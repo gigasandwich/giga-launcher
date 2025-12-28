@@ -41,6 +41,7 @@ import mg.giga.launcher.setup.SetupActions
 import mg.giga.launcher.setup.SetupScreen
 import mg.giga.launcher.storage.StorageActions
 import mg.giga.launcher.storage.StorageScreen
+import mg.giga.launcher.transfer.TransferActions
 import mg.giga.launcher.ui.components.Choice
 import mg.giga.launcher.ui.components.LocalItemPictureLoader
 import mg.giga.launcher.ui.components.televisionScanlines
@@ -280,6 +281,8 @@ private fun OpenedSetup(
         appContainer.launcherSwitcher.findOtherLaunchers().map { Choice(it.id, it.name) }
     }
     val defaultApps by appContainer.itemCatalog.defaultApps.collectAsStateWithLifecycle()
+    val backup = appContainer.setupBackup
+    val transferState by backup.state.collectAsStateWithLifecycle()
     SetupScreen(
         settings = settings,
         otherLaunchers = otherLaunchers,
@@ -297,6 +300,14 @@ private fun OpenedSetup(
             onAllowMessages = { openNotificationAccess(context) },
             onChangeCode = { appContainer.navigator.open(LauncherScreen.EnterCode(CodePurpose.ChangeCode)) },
             onClose = appContainer.navigator::goHome,
+        ),
+        transferActions = TransferActions(
+            state = transferState,
+            onExport = backup::exportTo,
+            onFileOpened = backup::openFile,
+            onImport = backup::useWaitingSetup,
+            onForgetImport = backup::forgetWaitingSetup,
+            onReset = backup::resetEverything,
         ),
         modifier = modifier,
     )

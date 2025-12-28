@@ -29,6 +29,8 @@ import mg.giga.launcher.settings.HomeBlock
 import mg.giga.launcher.settings.HomeLayout
 import mg.giga.launcher.settings.LauncherSettings
 import mg.giga.launcher.settings.movedBy
+import mg.giga.launcher.transfer.TransferActions
+import mg.giga.launcher.transfer.TransferSection
 import mg.giga.launcher.ui.components.Choice
 import mg.giga.launcher.ui.components.ChoiceButtons
 import mg.giga.launcher.ui.components.ChoiceField
@@ -56,6 +58,7 @@ fun SetupScreen(
     items: List<Item>,
     defaultApps: DefaultApps,
     actions: SetupActions,
+    transferActions: TransferActions,
     modifier: Modifier = Modifier,
 ) {
     ScreenFrame(title = "Setup", modifier = modifier) {
@@ -69,6 +72,7 @@ fun SetupScreen(
                 val label = if (settings.protectedCode == null) "Choose a code" else "Change the code"
                 MetalButton(label, actions.onChangeCode, Modifier.fillMaxWidth())
             }
+            TransferSection(transferActions)
         }
         MetalButton("Done", actions.onClose, Modifier.fillMaxWidth(), isHighlighted = true)
     }

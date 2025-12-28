@@ -46,6 +46,8 @@ import mg.giga.launcher.state.MessageBoard
 import mg.giga.launcher.state.SavedState
 import mg.giga.launcher.state.StartingInventory
 import mg.giga.launcher.storage.StorageKeeper
+import mg.giga.launcher.transfer.SettingsTransfer
+import mg.giga.launcher.transfer.SetupBackup
 
 class AppContainer(private val applicationContext: Context) {
     private val packageManager = applicationContext.packageManager
@@ -80,6 +82,16 @@ class AppContainer(private val applicationContext: Context) {
     )
     val notificationInbox = NotificationInbox()
     val customItemMaker = CustomItemMaker(settings, inventory)
+    val setupBackup = SetupBackup(
+        contentResolver = applicationContext.contentResolver,
+        settingsTransfer = SettingsTransfer(ownImageStore),
+        ownImageStore = ownImageStore,
+        settings = settings,
+        inventory = inventory,
+        startingInventory = startingInventory,
+        coroutineScope = launcherScope,
+        backgroundDispatcher = Dispatchers.IO,
+    )
 
     private val itemLauncher = ItemLauncher(
         itemOpener = ItemOpener(
