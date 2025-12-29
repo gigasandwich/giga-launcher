@@ -26,6 +26,7 @@ class NotificationInboxTest {
         inbox.update(listOf(waiting(newNotification().setStyle(conversation).build())))
 
         assertEquals(listOf("Rebecca" to "Hello", "Barry" to "Come here"), inbox.messages.value.map { it.sender to it.text })
+        assertEquals(listOf(1L, 2L), inbox.messages.value.map { it.receivedAtMillis })
     }
 
     @Test

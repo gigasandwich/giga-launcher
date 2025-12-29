@@ -38,10 +38,16 @@ class NotificationInbox : MessageInbox {
         val conversation = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
         if (conversation == null || conversation.messages.isEmpty()) {
             val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-            return listOf(WaitingMessage(key, packageName, title, text)).filter { it.sender.isNotEmpty() || it.text.isNotEmpty() }
+            return listOf(WaitingMessage(key, packageName, title, text, postTime)).filter { it.sender.isNotEmpty() || it.text.isNotEmpty() }
         }
         return conversation.messages.map { message ->
-            WaitingMessage(key, packageName, message.person?.name?.toString() ?: title, message.text?.toString().orEmpty())
+            WaitingMessage(
+                notificationKey = key,
+                packageName = packageName,
+                sender = message.person?.name?.toString() ?: title,
+                text = message.text?.toString().orEmpty(),
+                receivedAtMillis = message.timestamp,
+            )
         }
     }
 }

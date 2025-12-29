@@ -5,7 +5,13 @@ import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.apps.DefaultApps
 import mg.giga.launcher.items.Item
 
-data class WaitingMessage(val notificationKey: String, val packageName: String, val sender: String, val text: String)
+data class WaitingMessage(
+    val notificationKey: String,
+    val packageName: String,
+    val sender: String,
+    val text: String,
+    val receivedAtMillis: Long,
+)
 
 interface MessageInbox {
     val messages: StateFlow<List<WaitingMessage>>

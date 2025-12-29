@@ -13,8 +13,8 @@ class WaitingMessageTest {
     private val sms = itemOf("org.sms/org.sms.Main")
     private val messenger = itemOf("org.messenger/org.messenger.Main")
     private val messages = listOf(
-        WaitingMessage("1", "org.messenger", "Rebecca", "Where are you?"),
-        WaitingMessage("2", "org.messenger", "Barry", "Look at this"),
+        WaitingMessage("1", "org.messenger", "Rebecca", "Where are you?", receivedAtMillis = 1),
+        WaitingMessage("2", "org.messenger", "Barry", "Look at this", receivedAtMillis = 2),
     )
 
     @Test

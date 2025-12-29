@@ -50,6 +50,7 @@ fun InspectScreen(
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
         if (hasMessages) {
+            Text(text = "Latest in ${item.name}")
             WaitingMessageList(waitingMessages, onMessageOpened, Modifier.weight(2f))
         } else {
             TurnButtons(onTurned = { turnChange -> rotation = rotation.turnedBy(turnChange) })
