@@ -130,8 +130,8 @@ private fun ConditionCase(batteryPercentage: Int?, condition: BatteryCondition?,
             )
         }
         Box(Modifier.fillMaxSize().sunkenScreen()) {
-            condition?.let { HeartMonitor(it, Modifier.fillMaxSize()) }
             batteryPercentage?.let {
+                HeartMonitor(it, Modifier.fillMaxSize())
                 Text(
                     text = "$it%",
                     style = MaterialTheme.typography.titleMedium,

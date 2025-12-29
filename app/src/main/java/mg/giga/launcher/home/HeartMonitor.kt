@@ -1,14 +1,14 @@
 package mg.giga.launcher.home
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -21,25 +21,42 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
 import mg.giga.launcher.battery.BatteryCondition
 import mg.giga.launcher.battery.Heartbeat
-import mg.giga.launcher.battery.heartbeat
+import mg.giga.launcher.battery.heartbeatFor
 import mg.giga.launcher.ui.theme.color
 import mg.giga.launcher.ui.theme.mixWith
 
+private const val NANOS_PER_MILLI = 1_000_000f
+
 @Composable
-fun HeartMonitor(condition: BatteryCondition, modifier: Modifier = Modifier) = key(condition) {
-    val scrolledShare by rememberInfiniteTransition(label = "heartbeat").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(condition.heartbeat.durationMillis, easing = LinearEasing)),
-        label = "scrolled share",
-    )
+fun HeartMonitor(batteryPercentage: Int, modifier: Modifier = Modifier) {
+    val color = BatteryCondition.fromPercentage(batteryPercentage).color
+    val heartbeat = remember(batteryPercentage) { heartbeatFor(batteryPercentage) }
+    val scrolledShare by rememberScrolledShare(heartbeat.durationMillis)
     Canvas(modifier.clipToBounds()) {
-        drawMonitorBackground(condition.color)
-        val heartbeatPath = createHeartbeatPath(condition.heartbeat)
+        drawMonitorBackground(color)
+        val heartbeatPath = createHeartbeatPath(heartbeat)
         translate(left = -scrolledShare * size.width) {
-            drawPath(heartbeatPath, condition.color, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
+            drawPath(heartbeatPath, color, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
         }
     }
+}
+
+// Normal compose animations stand still when battery saver turns animations off.
+@Composable
+private fun rememberScrolledShare(durationMillis: Int): State<Float> {
+    val scrolledShare = remember { mutableFloatStateOf(0f) }
+    val currentDurationMillis by rememberUpdatedState(durationMillis)
+    LaunchedEffect(Unit) {
+        var previousFrameNanos = withInfiniteAnimationFrameNanos { it }
+        while (true) {
+            withInfiniteAnimationFrameNanos { frameNanos ->
+                val passedMillis = (frameNanos - previousFrameNanos) / NANOS_PER_MILLI
+                scrolledShare.floatValue = (scrolledShare.floatValue + passedMillis / currentDurationMillis) % 1f
+                previousFrameNanos = frameNanos
+            }
+        }
+    }
+    return scrolledShare
 }
 
 private fun DrawScope.drawMonitorBackground(lineColor: Color) {

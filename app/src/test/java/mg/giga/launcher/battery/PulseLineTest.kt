@@ -5,10 +5,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PulseLineTest {
-    private val heartbeats = BatteryCondition.entries.map { condition -> condition.heartbeat }
+    private val heartbeats = (100 downTo 0).map(::heartbeatFor)
 
     @Test
-    fun `heartbeats get faster and weaker as the battery drains`() {
+    fun `heartbeats get faster and weaker with every percent`() {
         heartbeats.zipWithNext { healthierHeartbeat, weakerHeartbeat ->
             assertTrue(weakerHeartbeat.durationMillis < healthierHeartbeat.durationMillis)
             assertTrue(weakerHeartbeat.totalMovement() < healthierHeartbeat.totalMovement())
