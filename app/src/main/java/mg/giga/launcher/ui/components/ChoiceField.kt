@@ -1,11 +1,14 @@
 package mg.giga.launcher.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -16,8 +19,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import mg.giga.launcher.ui.theme.LocalPalette
@@ -35,12 +40,18 @@ fun <Value> ChoiceField(
     var isOpen by remember { mutableStateOf(false) }
     val selectedName = choices.firstOrNull { it.value == selectedValue }?.name ?: "Choose"
 
-    MetalButton(
-        text = selectedName,
-        onClick = { isOpen = true },
-        textStyle = MaterialTheme.typography.titleMedium,
-        modifier = modifier.semantics { contentDescription = "$label, $selectedName" },
-    )
+    val palette = LocalPalette.current
+    Row(
+        modifier = modifier
+            .background(palette.darkPanel)
+            .border(2.dp, palette.case)
+            .clickable(role = Role.DropdownList) { isOpen = true }
+            .semantics { contentDescription = "$label, $selectedName" }
+            .padding(12.dp),
+    ) {
+        Text(text = selectedName, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(text = "v", style = MaterialTheme.typography.titleMedium)
+    }
     if (isOpen) {
         Dialog(onDismissRequest = { isOpen = false }) {
             Column(

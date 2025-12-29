@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import mg.giga.launcher.apps.DefaultApps
 import mg.giga.launcher.editing.LabeledCheckbox
 import mg.giga.launcher.editing.PictureChoice
 import mg.giga.launcher.editing.PictureStrip
+import mg.giga.launcher.home.Portrait
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
 import mg.giga.launcher.settings.ColorTheme
@@ -37,7 +40,8 @@ import mg.giga.launcher.ui.components.ChoiceField
 import mg.giga.launcher.ui.components.LauncherTextField
 import mg.giga.launcher.ui.components.MetalButton
 import mg.giga.launcher.ui.components.ScreenFrame
-import mg.giga.launcher.ui.components.brassCase
+import mg.giga.launcher.ui.components.sunkenScreen
+import mg.giga.launcher.ui.theme.LocalPalette
 
 private const val MAXIMUM_OWNER_NAME_LENGTH = 9
 
@@ -80,20 +84,27 @@ fun SetupScreen(
 
 @Composable
 fun SetupSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().brassCase(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        HorizontalDivider(thickness = 2.dp, color = LocalPalette.current.darkCase)
         Text(text = title, style = MaterialTheme.typography.titleLarge)
         content()
     }
 }
 
 @Composable
-private fun OwnerSection(settings: LauncherSettings, actions: SetupActions) = SetupSection("You") {
-    LauncherTextField(
-        value = settings.ownerName,
-        onValueChange = { name -> actions.onChanged { it.copy(ownerName = name) } },
-        label = "Your name",
-        maximumLength = MAXIMUM_OWNER_NAME_LENGTH,
-    )
+private fun OwnerSection(settings: LauncherSettings, actions: SetupActions) {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Portrait(condition = null, settings.portraitFileName, Modifier.size(104.dp).sunkenScreen())
+        Column(Modifier.weight(1f)) {
+            Text(text = "Name on the portrait")
+            LauncherTextField(
+                value = settings.ownerName,
+                onValueChange = { name -> actions.onChanged { it.copy(ownerName = name) } },
+                label = "Your name",
+                maximumLength = MAXIMUM_OWNER_NAME_LENGTH,
+            )
+        }
+    }
     PictureStrip(
         choices = settings.ownImageFileNames.mapIndexed { index, fileName ->
             PictureChoice(ItemPicture.OwnImage(fileName), "Your image ${index + 1}")
@@ -165,22 +176,19 @@ private fun LookSection(settings: LauncherSettings, actions: SetupActions) = Set
         actions.onChanged { it.copy(layout = layout) }
     }
     if (settings.layout == HomeLayout.Stacked) BlockOrder(settings.stackedBlocks, actions)
-    ColorTheme.entries.forEach { theme ->
-        MetalButton(
-            text = theme.label,
-            onClick = { actions.onChanged { it.copy(colors = theme.colors) } },
-            isHighlighted = settings.colors == theme.colors,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    ColorTheme.entries.chunked(2).forEach { themes ->
+        ChoiceButtons(themes.map { Choice(it.colors, it.label) }, settings.colors) { colors ->
+            actions.onChanged { it.copy(colors = colors) }
+        }
     }
     val colors = settings.colors
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        ColorField("Panel", colors.panel, { color -> actions.onChanged { it.copy(colors = colors.copy(panel = color)) } }, Modifier.weight(1f))
-        ColorField("Case", colors.case, { color -> actions.onChanged { it.copy(colors = colors.copy(case = color)) } }, Modifier.weight(1f))
+        ColorField("Panels", colors.panel, { color -> actions.onChanged { it.copy(colors = colors.copy(panel = color)) } }, Modifier.weight(1f))
+        ColorField("Frames", colors.case, { color -> actions.onChanged { it.copy(colors = colors.copy(case = color)) } }, Modifier.weight(1f))
         ColorField("Accent", colors.accent, { color -> actions.onChanged { it.copy(colors = colors.copy(accent = color)) } }, Modifier.weight(1f))
         ColorField("Text", colors.text, { color -> actions.onChanged { it.copy(colors = colors.copy(text = color)) } }, Modifier.weight(1f))
     }
-    LabeledCheckbox("Old TV lines", settings.hasScanlines) { isChecked -> actions.onChanged { it.copy(hasScanlines = isChecked) } }
+    LabeledCheckbox("Old TV scanlines", settings.hasScanlines) { isChecked -> actions.onChanged { it.copy(hasScanlines = isChecked) } }
 }
 
 @Composable
@@ -188,11 +196,12 @@ private fun BlockOrder(blocks: List<HomeBlock>, actions: SetupActions) {
     fun move(block: HomeBlock, change: Int) =
         actions.onChanged { it.copy(stackedBlocks = it.stackedBlocks.movedBy(block, change)) }
 
+    Text(text = "Screen order")
     blocks.forEach { block ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(text = block.label, modifier = Modifier.weight(1f))
-            MetalButton("Up", { move(block, -1) }, Modifier.semantics { contentDescription = "Move ${block.label} up" })
-            MetalButton("Down", { move(block, 1) }, Modifier.semantics { contentDescription = "Move ${block.label} down" })
+            MetalButton("Up", { move(block, -1) }, Modifier.semantics { contentDescription = "Move ${block.label} up" }, isEnabled = block != blocks.first())
+            MetalButton("Down", { move(block, 1) }, Modifier.semantics { contentDescription = "Move ${block.label} down" }, isEnabled = block != blocks.last())
         }
     }
 }

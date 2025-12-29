@@ -90,7 +90,7 @@ private fun SideCase(
 }
 
 @Composable
-private fun Portrait(condition: BatteryCondition?, ownFileName: String?, modifier: Modifier = Modifier) {
+fun Portrait(condition: BatteryCondition?, ownFileName: String?, modifier: Modifier = Modifier) {
     val ownPortrait = ownFileName?.let { rememberItemPicture(ItemPicture.OwnImage(it)) }
     Image(
         bitmap = ownPortrait ?: ImageBitmap.imageResource(R.drawable.default_portrait),
