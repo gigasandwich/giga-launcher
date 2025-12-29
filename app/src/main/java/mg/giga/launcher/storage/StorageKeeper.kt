@@ -23,6 +23,8 @@ class StorageKeeper(
         if (targetSlotIndex != null) navigator.goHome()
     }
 
+    fun drop(itemId: AppId) = inventory.change { it.remove(itemId) }
+
     fun saveCombo(pair: ItemPair, openedItemIds: List<AppId>): String {
         val comboRules = ComboRules(itemCatalog.items.value, settings.value.value?.combos.orEmpty())
         return when {

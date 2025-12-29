@@ -1,6 +1,5 @@
 package mg.giga.launcher.storage
 
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +27,7 @@ class StorageScreenTest {
     private val maps = itemNamed("Maps")
     private val secret = itemNamed("Secret").copy(hiding = Hiding.BehindCombination(camera.id, maps.id))
     private val pickedUpApps = mutableListOf<AppId>()
+    private val droppedApps = mutableListOf<AppId>()
 
     @get:Rule
     val screen = createComposeRule()
@@ -36,23 +36,25 @@ class StorageScreenTest {
     fun `an app can be picked up`() {
         showStorage()
 
-        screen.onNodeWithContentDescription("Pick up Maps").performClick()
+        screen.onNodeWithContentDescription("Carry Maps").performClick()
 
         assertEquals(listOf(maps.id), pickedUpApps)
     }
 
     @Test
-    fun `a carried app can't be picked up again`() {
+    fun `a carried app can be dropped`() {
         showStorage()
 
-        screen.onNodeWithContentDescription("Camera is carried").assertIsNotEnabled()
+        screen.onNodeWithContentDescription("Drop Camera").performClick()
+
+        assertEquals(listOf(camera.id), droppedApps)
     }
 
     @Test
     fun `searching hides the other apps`() {
         showStorage()
 
-        screen.onNodeWithContentDescription("Search apps").performTextInput("map")
+        screen.onNodeWithContentDescription("Search your apps").performTextInput("map")
 
         screen.onNodeWithText("Maps").assertExists()
         screen.onNodeWithText("Camera").assertDoesNotExist()
@@ -62,7 +64,7 @@ class StorageScreenTest {
     fun `a search without results says so`() {
         showStorage()
 
-        screen.onNodeWithContentDescription("Search apps").performTextInput("xyz")
+        screen.onNodeWithContentDescription("Search your apps").performTextInput("xyz")
 
         screen.onNodeWithText("No app matches that.").assertExists()
     }
@@ -97,7 +99,7 @@ class StorageScreenTest {
                 items = listOf(camera, maps, secret),
                 inventory = Inventory().pickUp(camera.id),
                 combos = emptyList(),
-                actions = StorageActions(onPickUp = pickedUpApps::add),
+                actions = StorageActions(onPickUp = pickedUpApps::add, onDrop = droppedApps::add),
             )
         }
     }

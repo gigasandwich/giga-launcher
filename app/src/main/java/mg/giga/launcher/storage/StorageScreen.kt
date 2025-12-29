@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,7 @@ import mg.giga.launcher.ui.theme.LocalPalette
 
 data class StorageActions(
     val onPickUp: (AppId) -> Unit = {},
+    val onDrop: (AppId) -> Unit = {},
     val onEdit: (Item) -> Unit = {},
     val onTabChosen: (StorageTab) -> Unit = {},
     val onComboSaved: (ItemPair, List<AppId>) -> String = { _, _ -> "" },
@@ -81,7 +83,7 @@ private fun ColumnScope.StoredItems(items: List<Item>, inventory: Inventory, act
     val isSearching = searchText.isNotBlank()
     val foundItems = items.filterNot { it.isHidden }.findInStorage(searchText, letterGroup)
 
-    LauncherTextField(value = searchText, onValueChange = { searchText = it }, label = "Search apps")
+    LauncherTextField(value = searchText, onValueChange = { searchText = it }, label = "Search your apps")
     if (!isSearching) {
         ChoiceButtons(LetterGroup.entries.map { Choice(it, it.label) }, letterGroup) { letterGroup = it }
     }
@@ -97,7 +99,7 @@ private fun ColumnScope.StoredItems(items: List<Item>, inventory: Inventory, act
                 picture = item.picture,
                 onEdit = { actions.onEdit(item) },
             ) {
-                PickUpButton(item.name, isCarried) { actions.onPickUp(item.id) }
+                CarryButton(item, item.name, isCarried, actions)
             }
         }
     }
@@ -130,7 +132,7 @@ private fun ColumnScope.HiddenItems(
                 onEdit = { actions.onEdit(item) },
             ) {
                 if (!item.isOutOfSight) {
-                    PickUpButton(item.realName, inventory.isCarrying(item.id)) { actions.onPickUp(item.id) }
+                    CarryButton(item, item.realName, inventory.isCarrying(item.id), actions)
                 }
             }
         }
@@ -148,10 +150,9 @@ private fun describeHiding(hiddenItem: Item, items: List<Item>): String {
     }
 }
 
-private fun describeStoredItem(item: Item, isCarried: Boolean): String = when {
-    isCarried -> "Carried"
-    item.asksForCode -> "Asks for a code"
-    else -> item.description
+private fun describeStoredItem(item: Item, isCarried: Boolean): String {
+    val details = if (item.asksForCode) "Asks for a code" else "Tap to edit"
+    return if (isCarried) "Carried. $details" else details
 }
 
 @Composable
@@ -184,13 +185,12 @@ fun StoredItem(
 }
 
 @Composable
-private fun PickUpButton(itemName: String, isCarried: Boolean, onPickUp: () -> Unit) {
+private fun CarryButton(item: Item, visibleName: String, isCarried: Boolean, actions: StorageActions) {
+    val label = if (isCarried) "Drop" else "Carry"
     MetalButton(
-        text = if (isCarried) "Carried" else "Pick up",
-        onClick = onPickUp,
-        isEnabled = !isCarried,
-        modifier = Modifier.semantics {
-            contentDescription = if (isCarried) "$itemName is carried" else "Pick up $itemName"
-        },
+        text = label,
+        onClick = { if (isCarried) actions.onDrop(item.id) else actions.onPickUp(item.id) },
+        isHighlighted = isCarried,
+        modifier = Modifier.width(84.dp).semantics { contentDescription = "$label $visibleName" },
     )
 }

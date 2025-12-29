@@ -32,6 +32,15 @@ class StorageKeeperTest {
     }
 
     @Test
+    fun `a dropped app goes back to storage`() {
+        storageKeeper.pickUp(launcher.maps, targetSlotIndex = null)
+
+        storageKeeper.drop(launcher.maps)
+
+        assertEquals(Inventory(), launcher.savedInventory)
+    }
+
+    @Test
     fun `a pair is saved once`() {
         val pair = ItemPair(launcher.phone, launcher.camera)
         val swappedPair = ItemPair(launcher.camera, launcher.phone)

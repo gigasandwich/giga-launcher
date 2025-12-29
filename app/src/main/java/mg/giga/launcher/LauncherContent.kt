@@ -152,6 +152,7 @@ private fun createStorageActions(appContainer: AppContainer, screen: LauncherScr
     val navigator = appContainer.navigator
     return StorageActions(
         onPickUp = { itemId -> appContainer.storageKeeper.pickUp(itemId, screen.targetSlotIndex) },
+        onDrop = appContainer.storageKeeper::drop,
         onEdit = { item ->
             navigator.open(if (item.isHidden) LauncherScreen.EditHiding(item.id) else LauncherScreen.EditItem(item.id))
         },
