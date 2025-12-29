@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mg.giga.launcher.editing.ItemDraft
-import mg.giga.launcher.editing.MAXIMUM_NAME_LENGTH
+import mg.giga.launcher.editing.PictureAndName
 import mg.giga.launcher.editing.PictureChoice
 import mg.giga.launcher.editing.PictureStrip
 import mg.giga.launcher.editing.SaveOrCancel
@@ -28,6 +28,7 @@ import mg.giga.launcher.ui.components.ChoiceField
 import mg.giga.launcher.ui.components.LauncherTextField
 import mg.giga.launcher.ui.components.MetalButton
 import mg.giga.launcher.ui.components.ScreenFrame
+import mg.giga.launcher.ui.theme.LocalPalette
 
 private enum class HidingWay(val label: String) { Code("Code"), Combination("Combine two items") }
 
@@ -99,7 +100,8 @@ private fun DisguiseFields(
     val ownChoices = ownImages.mapIndexed { index, picture -> PictureChoice(picture, "Your image ${index + 1}") }
     val appChoices = possibleItems.map { PictureChoice(it.picture, it.name) }
 
-    Text(text = "Inspect it, turn it around and enter the code. Equip opens the app it looks like.")
+    Text(text = "Inspect it, turn it around and enter the code.")
+    PictureAndName(disguise.picture, disguise.name, "Fake name") { onChanged(disguise.copy(name = it)) }
     Text(text = "Looks like")
     PictureStrip(
         choices = appChoices + ownChoices,
@@ -110,14 +112,17 @@ private fun DisguiseFields(
         },
         onImagesAdded = onImagesAdded,
     )
-    Text(text = "Fake name")
-    LauncherTextField(disguise.name, { onChanged(disguise.copy(name = it)) }, "Fake name", maximumLength = MAXIMUM_NAME_LENGTH)
     Text(text = "Fake description")
     LauncherTextField(
         value = disguise.description,
         onValueChange = { onChanged(disguise.copy(description = it)) },
         label = "Fake description",
         isSingleLine = false,
+    )
+    val imitatedName = possibleItems.firstOrNull { it.id == disguise.imitatedAppId }?.name
+    Text(
+        text = if (imitatedName == null) "Equip just says \"Nothing happens.\"" else "Equip opens $imitatedName, so nobody notices.",
+        color = LocalPalette.current.secondaryText,
     )
 }
 

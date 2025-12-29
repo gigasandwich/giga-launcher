@@ -10,11 +10,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -31,7 +33,9 @@ import mg.giga.launcher.ui.components.MetalButton
 import mg.giga.launcher.ui.components.sunkenScreen
 import mg.giga.launcher.ui.theme.LocalPalette
 
-private const val PICTURES_PER_ARROW = 3
+private const val PICTURES_PER_ARROW = 6
+private const val PICTURES_IN_ONE_ROW = 5
+private val PICTURE_BUTTON_SIZE = 60.dp
 
 data class PictureChoice(val picture: ItemPicture, val name: String)
 
@@ -43,21 +47,26 @@ fun PictureStrip(
     onImagesAdded: ((List<Uri>) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val coroutineScope = rememberCoroutineScope()
     val imagePicker = rememberLauncherForActivityResult(PickMultipleVisualMedia()) { imageAddresses ->
         if (imageAddresses.isNotEmpty()) onImagesAdded?.invoke(imageAddresses)
     }
     fun scrollBy(pictureCount: Int) {
         coroutineScope.launch {
-            listState.animateScrollToItem((listState.firstVisibleItemIndex + pictureCount).coerceAtLeast(0))
+            gridState.animateScrollToItem((gridState.firstVisibleItemIndex + pictureCount).coerceAtLeast(0))
         }
     }
 
+    val rowCount = if (choices.size > PICTURES_IN_ONE_ROW) 2 else 1
     if (choices.isNotEmpty()) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             MetalButton("<", { scrollBy(-PICTURES_PER_ARROW) }, Modifier.semantics { contentDescription = "Pictures before" })
-            LazyRow(Modifier.weight(1f).sunkenScreen().padding(4.dp), state = listState) {
+            LazyHorizontalGrid(
+                rows = GridCells.Fixed(rowCount),
+                state = gridState,
+                modifier = Modifier.weight(1f).sunkenScreen().padding(4.dp).height(PICTURE_BUTTON_SIZE * rowCount),
+            ) {
                 items(choices) { choice ->
                     PictureButton(choice, isSelected = choice.picture == selectedPicture) { onChosen(choice) }
                 }

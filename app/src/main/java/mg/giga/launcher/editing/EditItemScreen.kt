@@ -50,15 +50,11 @@ fun EditItemScreen(
     modifier: Modifier = Modifier,
 ) {
     val changes = draft.changes
-    ScreenFrame(title = "Edit", modifier = modifier) {
+    ScreenFrame(title = "Edit item", modifier = modifier) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            Text(text = "Name")
-            LauncherTextField(
-                value = changes.name ?: item.realName,
-                onValueChange = { name -> actions.onChanged { it.copy(name = name) } },
-                label = "Name",
-                maximumLength = MAXIMUM_NAME_LENGTH,
-            )
+            PictureAndName(changes.picture ?: item.realPicture, changes.name ?: item.realName, "Name") { name ->
+                actions.onChanged { it.copy(name = name) }
+            }
             Text(text = "Picture. The normal icon comes first.")
             PictureStrip(
                 choices = findPictureChoices(item, ownImages),
