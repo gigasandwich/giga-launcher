@@ -11,6 +11,14 @@ class RotationTest {
     private val facingBack = Rotation(tilt = 0f, turn = PI.toFloat())
 
     @Test
+    fun `the front follows a finger that moves down and right`() {
+        val front = facingFront.turnedBy(turnChange = 0.3f, tiltChange = 0.3f).project(0f, 0f, depth = 0.5f)
+
+        assertTrue(front.horizontalShare > 0)
+        assertTrue(front.verticalShare > 0)
+    }
+
+    @Test
     fun `the back only shows after turning the item around`() {
         assertFalse(Rotation().isBackVisible)
         assertFalse(facingFront.isBackVisible)

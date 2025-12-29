@@ -93,7 +93,7 @@ private fun TurnableItem(
             .pointerInput(item.id) {
                 detectDragGestures { change, movement ->
                     change.consume()
-                    onRotated(movement.x * RADIANS_PER_PIXEL, -movement.y * RADIANS_PER_PIXEL)
+                    onRotated(movement.x * RADIANS_PER_PIXEL, movement.y * RADIANS_PER_PIXEL)
                 }
             },
     ) {
