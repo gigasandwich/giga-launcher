@@ -59,6 +59,7 @@ fun InspectScreen(
             item.needsCode && rotation.isBackVisible ->
                 MetalButton("Enter code", onEnterCode, isHighlighted = true, modifier = Modifier.fillMaxWidth())
             message != null -> Text(text = message)
+            item.asksForCode -> Text(text = "It is locked. Turn it around.")
             !hasMessages -> Text(text = item.description)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

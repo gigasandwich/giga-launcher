@@ -137,14 +137,14 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `a locked item is turned around instead of opened`() {
+    fun `a locked item can't be used before it is inspected`() {
         launcher.lock(launcher.phone)
         viewModel.tapSlot(0)
 
         viewModel.equipSelectedItem()
 
-        assertEquals(LauncherScreen.Inspect(launcher.phone), launcher.navigator.openScreens.value.last())
-        assertEquals("It is locked. Turn it around.", uiState.message)
+        assertEquals("Can't use as is.", uiState.message)
+        assertEquals(LauncherScreen.Home, launcher.navigator.openScreens.value.last())
         assertEquals(emptyList<Any>(), launcher.openedApps)
     }
 

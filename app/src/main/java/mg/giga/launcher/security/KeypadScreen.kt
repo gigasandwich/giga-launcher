@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,8 @@ fun KeypadScreen(
     modifier: Modifier = Modifier,
 ) {
     ScreenFrame(title = state.step.title, modifier = modifier) {
+        Spacer(Modifier.weight(1f))
+        state.message?.let { Text(text = it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         EnteredDigits(state.digits.length)
         listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9)).forEach { rowDigits ->
             KeypadRow { rowDigits.forEach { digit -> KeypadKey("$digit", { onDigitEntered(digit) }, Modifier.weight(1f)) } }
@@ -41,7 +44,6 @@ fun KeypadScreen(
             KeypadKey("0", { onDigitEntered(0) }, Modifier.weight(1f))
             KeypadKey("Back", onClose, Modifier.weight(1f))
         }
-        state.message?.let { Text(text = it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     }
 }
 
