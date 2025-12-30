@@ -15,8 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,9 +35,9 @@ import mg.giga.launcher.navigation.StorageTab
 import mg.giga.launcher.ui.components.Choice
 import mg.giga.launcher.ui.components.ChoiceButtons
 import mg.giga.launcher.ui.components.ItemImage
-import mg.giga.launcher.ui.components.LauncherTextField
 import mg.giga.launcher.ui.components.MetalButton
 import mg.giga.launcher.ui.components.ScreenFrame
+import mg.giga.launcher.ui.components.SearchableList
 import mg.giga.launcher.ui.components.sunkenScreen
 import mg.giga.launcher.ui.theme.LocalPalette
 
@@ -78,32 +76,18 @@ fun StorageScreen(
 
 @Composable
 private fun ColumnScope.StoredItems(items: List<Item>, inventory: Inventory, actions: StorageActions) {
-    var searchText by rememberSaveable { mutableStateOf("") }
-    var letterGroup by rememberSaveable { mutableStateOf(LetterGroup.All) }
-    val isSearching = searchText.isNotBlank()
-    val foundItems = items.filterNot { it.isHidden }.findInStorage(searchText, letterGroup)
-
-    LauncherTextField(value = searchText, onValueChange = { searchText = it }, label = "Search your apps")
-    if (!isSearching) {
-        ChoiceButtons(LetterGroup.entries.map { Choice(it, it.label) }, letterGroup) { letterGroup = it }
-    }
-    LazyColumn(Modifier.weight(1f).fillMaxWidth().sunkenScreen().padding(6.dp)) {
-        if (foundItems.isEmpty()) {
-            item { Text(text = "No app matches that.", modifier = Modifier.padding(8.dp)) }
-        }
-        items(foundItems, key = { it.id.value }) { item ->
-            val isCarried = inventory.isCarrying(item.id)
-            StoredItem(
-                name = item.name,
-                details = describeStoredItem(item, isCarried),
-                picture = item.picture,
-                onEdit = { actions.onEdit(item) },
-            ) {
-                CarryButton(item, item.name, isCarried, actions)
-            }
+    SearchableList(items.filterNot { it.isHidden }, Item::name, Modifier.weight(1f)) { item ->
+        val isCarried = inventory.isCarrying(item.id)
+        StoredItem(
+            name = item.name,
+            details = describeStoredItem(item, isCarried),
+            picture = item.picture,
+            onEdit = { actions.onEdit(item) },
+        ) {
+            CarryButton(item, item.name, isCarried, actions)
         }
     }
-    if (!isSearching) MetalButton("Create an item", actions.onCreateItem, Modifier.fillMaxWidth())
+    MetalButton("Create an item", actions.onCreateItem, Modifier.fillMaxWidth())
 }
 
 @Composable

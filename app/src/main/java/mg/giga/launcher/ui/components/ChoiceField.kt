@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import mg.giga.launcher.ui.theme.LocalPalette
+
+private const val CHOICES_WITHOUT_SEARCH = 8
 
 data class Choice<out Value>(val value: Value, val name: String)
 
@@ -59,18 +59,21 @@ fun <Value> ChoiceField(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(text = label, style = MaterialTheme.typography.titleLarge)
-                LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(choices) { choice ->
-                        MetalButton(
-                            text = choice.name,
-                            isHighlighted = choice.value == selectedValue,
-                            onClick = {
-                                isOpen = false
-                                onChosen(choice.value)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                val showChoice: @Composable (Choice<Value>) -> Unit = { choice ->
+                    MetalButton(
+                        text = choice.name,
+                        isHighlighted = choice.value == selectedValue,
+                        onClick = {
+                            isOpen = false
+                            onChosen(choice.value)
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    )
+                }
+                if (choices.size > CHOICES_WITHOUT_SEARCH) {
+                    SearchableList(choices, Choice<Value>::name, Modifier.height(460.dp), row = showChoice)
+                } else {
+                    choices.forEach { showChoice(it) }
                 }
             }
         }
