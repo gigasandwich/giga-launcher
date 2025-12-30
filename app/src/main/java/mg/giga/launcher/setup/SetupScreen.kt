@@ -25,6 +25,7 @@ import mg.giga.launcher.editing.LabeledCheckbox
 import mg.giga.launcher.editing.PictureChoice
 import mg.giga.launcher.editing.PictureStrip
 import mg.giga.launcher.home.Portrait
+import mg.giga.launcher.home.rememberHomeRoleRequest
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
 import mg.giga.launcher.settings.ColorTheme
@@ -137,6 +138,9 @@ private fun NormalLauncherSection(
         )
         MetalButton("Switch to it now", actions.onSwitchLauncher, Modifier.fillMaxWidth())
     }
+    rememberHomeRoleRequest()?.let { askToBeHomeApp ->
+        MetalButton("Make this my home app", askToBeHomeApp, Modifier.fillMaxWidth(), isHighlighted = true)
+    }
     MetalButton("Choose the phone's home app", actions.onChooseHomeApp, Modifier.fillMaxWidth())
 }
 
@@ -166,7 +170,6 @@ private fun DefaultAppsSection(
 
 @Composable
 private fun MessagesSection(onAllowMessages: () -> Unit) = SetupSection("Messages") {
-    Text(text = "Show how many messages wait, and read them with Inspect. They never leave your phone.")
     MetalButton("Notification access", onAllowMessages, Modifier.fillMaxWidth())
 }
 
