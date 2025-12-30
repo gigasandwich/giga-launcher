@@ -26,4 +26,8 @@ sealed interface CustomAction {
     @Serializable
     @SerialName("timer")
     data class StartTimer(val minutes: Int) : CustomAction
+
+    @Serializable
+    @SerialName("folder")
+    data class OpenFolder(val itemIds: List<AppId>) : CustomAction
 }

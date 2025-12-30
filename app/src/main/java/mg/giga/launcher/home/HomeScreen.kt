@@ -144,7 +144,7 @@ private fun StatusBlock(uiState: HomeUiState, actions: HomeActions) {
 private fun OptionsBlock(uiState: HomeUiState, actions: HomeActions, optionsPerRow: Int) {
     val options = if (uiState.slotMode == SlotMode.Selecting) {
         listOf(
-            ItemOption("Equip", actions.onEquip),
+            ItemOption(if (uiState.selectedItem?.isFolder == true) "Open" else "Equip", actions.onEquip),
             ItemOption("Combine", actions.onCombine),
             ItemOption("Inspect", actions.onInspect),
             ItemOption("Edit", actions.onEdit),

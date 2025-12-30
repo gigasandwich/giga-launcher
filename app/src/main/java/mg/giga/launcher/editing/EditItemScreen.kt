@@ -60,7 +60,7 @@ fun EditItemScreen(
                 choices = findPictureChoices(item, ownImages),
                 selectedPicture = changes.picture ?: item.realPicture,
                 onChosen = { choice ->
-                    val isNormalIcon = choice.picture == ItemPicture.AppIcon(item.id)
+                    val isNormalIcon = choice.picture == item.normalPicture
                     actions.onChanged { it.copy(picture = choice.picture.takeUnless { isNormalIcon }) }
                 },
                 onImagesAdded = actions.onImagesAdded,
@@ -81,7 +81,7 @@ fun EditItemScreen(
             }
             MetalButton("Hide this app as something else", actions.onHide, Modifier.fillMaxWidth())
             if (item.customAction != null) {
-                MetalButton("Delete this item", actions.onDelete, Modifier.fillMaxWidth())
+                MetalButton(if (item.isFolder) "Empty this folder" else "Delete this item", actions.onDelete, Modifier.fillMaxWidth())
             }
         }
         SaveOrCancel(draft.message, actions.onSave, actions.onCancel)
@@ -110,7 +110,6 @@ fun LabeledCheckbox(label: String, isChecked: Boolean, onChecked: (Boolean) -> U
 }
 
 private fun findPictureChoices(item: Item, ownImages: List<ItemPicture.OwnImage>): List<PictureChoice> {
-    val normalPicture = if (item.customAction == null) ItemPicture.AppIcon(item.id) else item.realPicture
     val ownChoices = ownImages.mapIndexed { index, picture -> PictureChoice(picture, "Your image ${index + 1}") }
-    return (listOf(PictureChoice(normalPicture, "Normal icon")) + ownChoices).distinctBy { it.picture }
+    return (listOf(PictureChoice(item.normalPicture, "Normal icon")) + ownChoices).distinctBy { it.picture }
 }

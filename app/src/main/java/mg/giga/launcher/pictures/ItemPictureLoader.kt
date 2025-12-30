@@ -15,5 +15,6 @@ class StoredItemPictureLoader(
     override fun load(picture: ItemPicture): Bitmap? = when (picture) {
         is ItemPicture.AppIcon -> appIconLoader.loadIcon(picture.appId)
         is ItemPicture.OwnImage -> ownImageStore.load(picture.fileName)
+        is ItemPicture.PaperFolder -> paintPaperFolder(picture.itemPictures.mapNotNull(::load))
     }
 }

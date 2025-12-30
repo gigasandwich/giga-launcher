@@ -33,6 +33,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        appContainer.navigator.closeHiddenApps()
+        appContainer.navigator.closePrivateScreens()
     }
 }

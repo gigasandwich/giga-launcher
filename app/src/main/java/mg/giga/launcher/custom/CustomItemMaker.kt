@@ -45,12 +45,7 @@ class CustomItemMaker(
 
     fun delete(itemId: AppId) {
         inventory.change { it.remove(itemId) }
-        settings.change { currentSettings ->
-            currentSettings.copy(
-                customItems = currentSettings.customItems.filterNot { it.id == itemId },
-                itemChanges = currentSettings.itemChanges - itemId,
-            )
-        }
+        settings.change { it.withoutCustomItem(itemId) }
     }
 
     private fun save(newItem: NewItem, pictureFileName: String, action: CustomAction) {

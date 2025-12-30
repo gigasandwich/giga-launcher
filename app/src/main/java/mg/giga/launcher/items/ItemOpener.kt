@@ -8,6 +8,7 @@ sealed interface OpeningResult {
     data object Opened : OpeningResult
     data object Unavailable : OpeningResult
     data class ShowsNote(val text: String) : OpeningResult
+    data object OpensFolder : OpeningResult
 }
 
 class ItemOpener(
@@ -20,6 +21,7 @@ class ItemOpener(
         is CustomAction.OpenLink -> resultOf(linkOpener.open(action.address))
         is CustomAction.StartTimer -> resultOf(timerStarter.start(action.minutes, item.name))
         is CustomAction.ReadNote -> OpeningResult.ShowsNote(action.text)
+        is CustomAction.OpenFolder -> OpeningResult.OpensFolder
     }
 
     fun openApp(appId: AppId): OpeningResult = resultOf(appOpener.open(appId))

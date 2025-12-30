@@ -26,6 +26,9 @@ data class LauncherSettings(
         val hasNoChanges = changes == ItemChanges()
         return copy(itemChanges = if (hasNoChanges) itemChanges - itemId else itemChanges + (itemId to changes))
     }
+
+    fun withoutCustomItem(itemId: AppId): LauncherSettings =
+        copy(customItems = customItems.filterNot { it.id == itemId }, itemChanges = itemChanges - itemId)
 }
 
 @Serializable

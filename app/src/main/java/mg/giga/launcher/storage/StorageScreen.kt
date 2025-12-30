@@ -74,7 +74,7 @@ private fun ColumnScope.StoredItems(items: List<Item>, inventory: Inventory, act
         val isCarried = inventory.isCarrying(item.id)
         StoredItem(
             name = item.name,
-            details = describeStoredItem(item, isCarried),
+            details = describeStoredItem(item, isCarried, items.firstOrNull { item.id in it.folderItemIds }),
             picture = item.picture,
             onEdit = { actions.onEdit(item) },
         ) {
@@ -128,9 +128,13 @@ private fun describeHiding(hiddenItem: Item, items: List<Item>): String {
     }
 }
 
-private fun describeStoredItem(item: Item, isCarried: Boolean): String {
+private fun describeStoredItem(item: Item, isCarried: Boolean, folder: Item?): String {
     val details = if (item.asksForCode) "Asks for a code" else "Tap to edit"
-    return if (isCarried) "Carried. $details" else details
+    return when {
+        isCarried -> "Carried. $details"
+        folder != null -> "In ${folder.name}. $details"
+        else -> details
+    }
 }
 
 @Composable

@@ -18,6 +18,8 @@ import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.custom.CreateItemScreen
 import mg.giga.launcher.editing.EditItemActions
 import mg.giga.launcher.editing.EditItemScreen
+import mg.giga.launcher.folders.FolderActions
+import mg.giga.launcher.folders.FolderScreen
 import mg.giga.launcher.hiding.ChooseAppToHideScreen
 import mg.giga.launcher.hiding.EditHidingActions
 import mg.giga.launcher.hiding.EditHidingScreen
@@ -30,6 +32,7 @@ import mg.giga.launcher.inspect.InspectScreen
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemPicture
 import mg.giga.launcher.items.findItem
+import mg.giga.launcher.items.findVisibleItems
 import mg.giga.launcher.messages.findMessagesOf
 import mg.giga.launcher.messages.openNotificationAccess
 import mg.giga.launcher.navigation.CodePurpose
@@ -89,6 +92,7 @@ fun LauncherContent(
                         modifier = screenModifier,
                     )
                     is LauncherScreen.Inspect -> InspectedItem(screen.itemId, uiState, appContainer, homeViewModel, screenModifier)
+                    is LauncherScreen.Folder -> OpenedFolder(screen.folderId, uiState, appContainer, homeViewModel, screenModifier)
                     is LauncherScreen.EnterCode -> {
                         val codeState by codeEntryViewModel.state.collectAsStateWithLifecycle()
                         LaunchedEffect(screen.purpose) { codeEntryViewModel.start(screen.purpose) }
@@ -190,6 +194,32 @@ private fun InspectedItem(
 }
 
 @Composable
+private fun OpenedFolder(
+    folderId: AppId,
+    uiState: HomeUiState,
+    appContainer: AppContainer,
+    homeViewModel: HomeViewModel,
+    modifier: Modifier,
+) {
+    val folder = uiState.items.findItem(folderId) ?: return CloseMissingItem(appContainer)
+    FolderScreen(
+        folder = folder,
+        contents = uiState.items.findVisibleItems(folder.folderItemIds),
+        message = uiState.message,
+        actions = FolderActions(
+            onEquip = { item ->
+                if (!item.needsCode) appContainer.navigator.goHome()
+                homeViewModel.equip(item)
+            },
+            onInspect = { item -> homeViewModel.inspect(item.id) },
+            onTakeOut = { item -> appContainer.folderKeeper.takeOut(folderId, item.id) },
+            onClose = appContainer.navigator::goBack,
+        ),
+        modifier = modifier,
+    )
+}
+
+@Composable
 private fun CloseMissingItem(appContainer: AppContainer) {
     LaunchedEffect(Unit) { appContainer.navigator.goBack() }
 }
@@ -223,7 +253,7 @@ private fun EditedItem(
             onHide = { appContainer.navigator.replaceCurrent(LauncherScreen.EditHiding(itemId)) },
             onDelete = {
                 editor.cancel()
-                appContainer.customItemMaker.delete(itemId)
+                if (item.isFolder) appContainer.folderKeeper.unpack(itemId) else appContainer.customItemMaker.delete(itemId)
             },
             onSave = editor::save,
             onCancel = editor::cancel,

@@ -82,7 +82,7 @@ private val LauncherSettings.hiddenItemIds: Set<AppId>
 
 private fun LauncherSettings.withoutHiddenApps(): LauncherSettings {
     val hiddenItemIds = hiddenItemIds
-    val sharedCustomItems = customItems.filterNot { it.id in hiddenItemIds }
+    val sharedCustomItems = customItems.filterNot { it.id in hiddenItemIds }.map { it.withoutItems(hiddenItemIds) }
     val sharedChanges = itemChanges - hiddenItemIds
     val sharedPictures = (sharedCustomItems.map { it.picture } + sharedChanges.values.map { it.picture })
         .filterIsInstance<ItemPicture.OwnImage>()
@@ -92,6 +92,11 @@ private fun LauncherSettings.withoutHiddenApps(): LauncherSettings {
         customItems = sharedCustomItems,
         ownImageFileNames = ownImageFileNames.filter { it in sharedPictures || it == portraitFileName },
     )
+}
+
+private fun CustomItem.withoutItems(removedItemIds: Set<AppId>): CustomItem {
+    val folderAction = action as? CustomAction.OpenFolder ?: return this
+    return copy(action = CustomAction.OpenFolder(folderAction.itemIds - removedItemIds))
 }
 
 private fun LauncherSettings.withRenamedImages(newFileNames: Map<String, String>): LauncherSettings {

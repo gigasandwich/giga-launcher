@@ -21,7 +21,8 @@ class ScreenNavigator {
 
     fun goHome() = mutableOpenScreens.update { it.take(1) }
 
-    fun closeHiddenApps() = mutableOpenScreens.update { screens ->
+    fun closePrivateScreens() = mutableOpenScreens.update { openScreens ->
+        val screens = openScreens.filterNot { it is LauncherScreen.Folder }
         val currentScreen = screens.last()
         if (currentScreen is LauncherScreen.Storage && currentScreen.areHiddenAppsVisible) {
             screens.take(1)

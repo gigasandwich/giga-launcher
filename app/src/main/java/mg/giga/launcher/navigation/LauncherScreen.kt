@@ -13,6 +13,8 @@ sealed interface LauncherScreen {
 
     data class Inspect(val itemId: AppId) : LauncherScreen
 
+    data class Folder(val folderId: AppId) : LauncherScreen
+
     data class EnterCode(val purpose: CodePurpose) : LauncherScreen
 
     data class EditItem(val itemId: AppId) : LauncherScreen

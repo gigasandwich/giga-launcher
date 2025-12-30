@@ -60,6 +60,7 @@ class LauncherFixture(
         ),
         defaultApps = itemCatalog.defaultApps,
         messageBoard = messageBoard,
+        navigator = navigator,
     )
 
     fun lock(itemId: AppId) = settings.change { it.withItemChanges(itemId, ItemChanges(asksForCode = true)) }

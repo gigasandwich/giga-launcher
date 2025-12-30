@@ -43,8 +43,17 @@ class ScreenNavigatorTest {
         navigator.open(lockedStorage.copy(areHiddenAppsVisible = true))
         navigator.open(editing)
 
-        navigator.closeHiddenApps()
+        navigator.closePrivateScreens()
 
         assertEquals(listOf(LauncherScreen.Home, lockedStorage, editing), navigator.openScreens.value)
+    }
+
+    @Test
+    fun `an open folder closes when the phone is put away`() {
+        navigator.open(LauncherScreen.Folder(AppId("folder")))
+
+        navigator.closePrivateScreens()
+
+        assertEquals(listOf(LauncherScreen.Home), navigator.openScreens.value)
     }
 }

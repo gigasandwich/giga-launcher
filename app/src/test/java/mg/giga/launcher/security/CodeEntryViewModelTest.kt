@@ -86,7 +86,7 @@ class CodeEntryViewModelTest {
 
         val visibleHiddenApps = LauncherScreen.Storage(tab = StorageTab.Hidden, areHiddenAppsVisible = true)
         assertEquals(listOf(LauncherScreen.Home, visibleHiddenApps), launcher.navigator.openScreens.value)
-        launcher.navigator.closeHiddenApps()
+        launcher.navigator.closePrivateScreens()
         assertEquals(listOf(LauncherScreen.Home), launcher.navigator.openScreens.value)
     }
 

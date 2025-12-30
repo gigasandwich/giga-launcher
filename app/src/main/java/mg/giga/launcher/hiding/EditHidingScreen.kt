@@ -49,7 +49,7 @@ fun EditHidingScreen(
     actions: EditHidingActions,
     modifier: Modifier = Modifier,
 ) {
-    val possibleItems = items.filter { it.id != item.id && !it.isHidden }.sortedBy { it.name.lowercase() }
+    val possibleItems = items.filter { it.id != item.id && !it.isHidden && !it.isFolder }.sortedBy { it.name.lowercase() }
     val hiding = draft.changes.hiding
     val way = if (hiding is Hiding.BehindCombination) HidingWay.Combination else HidingWay.Code
 

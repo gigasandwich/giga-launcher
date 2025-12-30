@@ -4,6 +4,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import mg.giga.launcher.apps.AppId
+import mg.giga.launcher.folders.FolderKeeper
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Hiding
 import mg.giga.launcher.items.ItemChanges
@@ -37,6 +39,7 @@ class HomeViewModelTest {
             messageBoard = launcher.messageBoard,
             batteryMonitor = launcher.batteryMonitor,
             navigator = launcher.navigator,
+            folderKeeper = FolderKeeper(launcher.settings, launcher.inventory) { "1" },
             messageInbox = NotificationInbox(),
         )
     }
@@ -127,13 +130,27 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `two items with nothing behind them don't fit`() {
-        viewModel.tapSlot(0)
-        viewModel.startCombiningSelectedItem()
+    fun `combining two items puts them in a folder that opens`() {
+        combineFirstTwoItems()
+        assertEquals(listOf(null, AppId("custom:1")), uiState.inventory.slots.take(2))
 
         viewModel.tapSlot(1)
+        viewModel.equipSelectedItem()
 
-        assertEquals("These two do not fit together.", uiState.message)
+        assertEquals(LauncherScreen.Folder(AppId("custom:1")), launcher.navigator.openScreens.value.last())
+        assertNull(uiState.lastOpenedItemId)
+    }
+
+    @Test
+    fun `a locked folder can't be opened by combining it`() {
+        combineFirstTwoItems()
+        launcher.lock(AppId("custom:1"))
+        launcher.inventory.change { it.pickUp(launcher.maps) }
+
+        combineFirstTwoItems()
+
+        assertEquals("Can't use as is.", uiState.message)
+        assertEquals(listOf(launcher.maps, AppId("custom:1")), uiState.inventory.slots.take(2))
     }
 
     @Test
@@ -182,5 +199,11 @@ class HomeViewModelTest {
 
         viewModel.onScreenHidden()
         assertEquals(0, launcher.battery.subscriptionCount.value)
+    }
+
+    private fun combineFirstTwoItems() {
+        viewModel.tapSlot(0)
+        viewModel.startCombiningSelectedItem()
+        viewModel.tapSlot(1)
     }
 }

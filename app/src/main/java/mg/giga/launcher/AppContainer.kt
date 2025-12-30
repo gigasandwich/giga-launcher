@@ -21,6 +21,7 @@ import mg.giga.launcher.apps.findCategoryTitle
 import mg.giga.launcher.battery.BroadcastBatteryMonitor
 import mg.giga.launcher.custom.CustomItemMaker
 import mg.giga.launcher.editing.ItemEditor
+import mg.giga.launcher.folders.FolderKeeper
 import mg.giga.launcher.home.HomeAppChooser
 import mg.giga.launcher.home.HomeViewModel
 import mg.giga.launcher.home.SettingsHomeAppChooser
@@ -82,6 +83,7 @@ class AppContainer(private val applicationContext: Context) {
     )
     val notificationInbox = NotificationInbox()
     val customItemMaker = CustomItemMaker(settings, inventory)
+    val folderKeeper = FolderKeeper(settings, inventory)
     val setupBackup = SetupBackup(
         contentResolver = applicationContext.contentResolver,
         settingsTransfer = SettingsTransfer(ownImageStore),
@@ -101,6 +103,7 @@ class AppContainer(private val applicationContext: Context) {
         ),
         defaultApps = itemCatalog.defaultApps,
         messageBoard = messageBoard,
+        navigator = navigator,
     )
     private val attemptLimiter = AttemptLimiter(readClockMillis = SystemClock::elapsedRealtime)
 
@@ -114,6 +117,7 @@ class AppContainer(private val applicationContext: Context) {
                 messageBoard = messageBoard,
                 batteryMonitor = BroadcastBatteryMonitor(applicationContext),
                 navigator = navigator,
+                folderKeeper = folderKeeper,
                 messageInbox = notificationInbox,
             )
         }

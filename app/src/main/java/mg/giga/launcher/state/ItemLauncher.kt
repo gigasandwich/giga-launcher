@@ -8,17 +8,25 @@ import mg.giga.launcher.apps.DefaultApps
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.ItemOpener
 import mg.giga.launcher.items.OpeningResult
+import mg.giga.launcher.navigation.LauncherScreen
+import mg.giga.launcher.navigation.ScreenNavigator
 
 class ItemLauncher(
     private val itemOpener: ItemOpener,
     private val defaultApps: StateFlow<DefaultApps>,
     private val messageBoard: MessageBoard,
+    private val navigator: ScreenNavigator,
 ) {
     private val mutableLastOpenedItemId = MutableStateFlow<AppId?>(null)
     val lastOpenedItemId: StateFlow<AppId?> = mutableLastOpenedItemId.asStateFlow()
 
     fun launch(item: Item) {
         val result = itemOpener.open(item, defaultApps.value)
+        if (result == OpeningResult.OpensFolder) {
+            messageBoard.clear()
+            navigator.open(LauncherScreen.Folder(item.id))
+            return
+        }
         if (result != OpeningResult.Unavailable && !item.isHidden) mutableLastOpenedItemId.value = item.id
         messageBoard.show(describe(result))
     }
@@ -26,7 +34,7 @@ class ItemLauncher(
     fun launchImitatedApp(appId: AppId) = messageBoard.show(describe(itemOpener.openApp(appId)))
 
     private fun describe(result: OpeningResult): String? = when (result) {
-        OpeningResult.Opened -> null
+        OpeningResult.Opened, OpeningResult.OpensFolder -> null
         OpeningResult.Unavailable -> "This can't be opened. It may have been uninstalled."
         is OpeningResult.ShowsNote -> result.text
     }

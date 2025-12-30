@@ -33,6 +33,7 @@ class SettingsTransferTest {
         ),
         customItems = listOf(
             CustomItem(AppId("custom:1"), "Wiki", "", ItemPicture.OwnImage("face.png"), CustomAction.OpenLink("example.org")),
+            CustomItem(AppId("custom:2"), "Folder", "", null, CustomAction.OpenFolder(listOf(maps, secret))),
         ),
         protectedCode = ProtectedCode(salt = listOf(1), hash = listOf(2)),
     )

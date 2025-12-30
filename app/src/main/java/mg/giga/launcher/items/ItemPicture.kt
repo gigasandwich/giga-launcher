@@ -13,4 +13,8 @@ sealed interface ItemPicture {
     @Serializable
     @SerialName("own image")
     data class OwnImage(val fileName: String) : ItemPicture
+
+    @Serializable
+    @SerialName("paper folder")
+    data class PaperFolder(val itemPictures: List<ItemPicture>) : ItemPicture
 }

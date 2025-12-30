@@ -12,11 +12,14 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.battery.BatteryMonitor
+import mg.giga.launcher.folders.FolderKeeper
 import mg.giga.launcher.hiding.ItemPair
 import mg.giga.launcher.hiding.findItemHiddenBehind
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Item
+import mg.giga.launcher.items.findItem
 import mg.giga.launcher.messages.MessageInbox
 import mg.giga.launcher.messages.countMessages
 import mg.giga.launcher.navigation.LauncherScreen
@@ -35,6 +38,7 @@ class HomeViewModel(
     private val messageBoard: MessageBoard,
     private val batteryMonitor: BatteryMonitor,
     private val navigator: ScreenNavigator,
+    private val folderKeeper: FolderKeeper,
     messageInbox: MessageInbox,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(HomeUiState())
@@ -111,7 +115,10 @@ class HomeViewModel(
     fun startCombiningSelectedItem() = startMode(SlotMode.Combining)
 
     fun inspectSelectedItem() {
-        val itemId = uiState.value.selectedItemId ?: return
+        uiState.value.selectedItemId?.let(::inspect)
+    }
+
+    fun inspect(itemId: AppId) {
         messageBoard.clear()
         navigator.open(LauncherScreen.Inspect(itemId))
     }
@@ -136,13 +143,21 @@ class HomeViewModel(
 
     private fun combineSelectedItemWith(slotIndex: Int) {
         val currentState = uiState.value
-        val firstItemId = currentState.selectedItemId
-        val secondItemId = currentState.inventory.slots.getOrNull(slotIndex)
+        val firstItem = currentState.selectedItem
+        val secondItem = currentState.inventory.slots.getOrNull(slotIndex)?.let { currentState.items.findItem(it) }
         clearSelection()
-        if (firstItemId == null || secondItemId == null || firstItemId == secondItemId) return
+        if (firstItem == null || secondItem == null || firstItem.id == secondItem.id) return
 
-        val hiddenItem = currentState.items.findItemHiddenBehind(ItemPair(firstItemId, secondItemId))
-        if (hiddenItem == null) messageBoard.show("These two do not fit together.") else itemLauncher.launch(hiddenItem)
+        val hiddenItem = currentState.items.findItemHiddenBehind(ItemPair(firstItem.id, secondItem.id))
+        val isFolderLocked = listOf(firstItem, secondItem).any { it.isFolder && it.needsCode }
+        when {
+            hiddenItem != null -> itemLauncher.launch(hiddenItem)
+            isFolderLocked -> messageBoard.show("Can't use as is.")
+            else -> {
+                folderKeeper.putTogether(movedItemId = firstItem.id, targetItemId = secondItem.id)
+                messageBoard.show("${firstItem.name} and ${secondItem.name} are in one folder now.")
+            }
+        }
     }
 
     private fun openStorageFor(slotIndex: Int) {
