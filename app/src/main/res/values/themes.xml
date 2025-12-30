@@ -2,6 +2,6 @@
 <resources>
 
     <style name="Theme.Gigalauncher" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#030C0A</item>
+        <item name="android:windowBackground">#030411</item>
     </style>
 </resources>

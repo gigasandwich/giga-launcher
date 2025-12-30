@@ -6,11 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 
-val LocalPalette = staticCompositionLocalOf { Palette.DrownedArchive }
+val LocalPalette = staticCompositionLocalOf { Palette.MidnightSteel }
 
 @Composable
 fun GigalauncherTheme(
-    palette: Palette = Palette.DrownedArchive,
+    palette: Palette = Palette.MidnightSteel,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalPalette provides palette) {

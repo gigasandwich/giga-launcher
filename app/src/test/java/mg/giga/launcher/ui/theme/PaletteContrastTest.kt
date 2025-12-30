@@ -9,7 +9,7 @@ import org.junit.Test
 private const val MINIMUM_READABLE_CONTRAST = 4.5f
 
 class PaletteContrastTest {
-    private val palette = Palette.DrownedArchive
+    private val palette = Palette.MidnightSteel
 
     @Test
     fun `text is readable on every surface`() {

@@ -20,11 +20,11 @@ data class Palette(
     val secondaryText = text.mixWith(Color.Black, shareKept = 0.70f)
 
     companion object {
-        val DrownedArchive = Palette(
-            panel = Color(0xFF17594F),
-            case = Color(0xFFA5834A),
-            accent = Color(0xFFC4281F),
-            text = Color(0xFFEFE6CF),
+        val MidnightSteel = Palette(
+            panel = Color(0xFF1A1F86),
+            case = Color(0xFF86838F),
+            accent = Color(0xFFC9201C),
+            text = Color(0xFFE9E9E4),
         )
     }
 }

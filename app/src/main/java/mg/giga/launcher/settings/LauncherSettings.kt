@@ -14,7 +14,7 @@ data class LauncherSettings(
     val portraitFileName: String? = null,
     val layout: HomeLayout = HomeLayout.SideColumn,
     val stackedBlocks: List<HomeBlock> = HomeBlock.entries,
-    val colors: ColorChoice = ColorTheme.DrownedArchive.colors,
+    val colors: ColorChoice = ColorTheme.MidnightSteel.colors,
     val hasScanlines: Boolean = true,
     val itemChanges: Map<AppId, ItemChanges> = emptyMap(),
     val customItems: List<CustomItem> = emptyList(),
