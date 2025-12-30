@@ -79,7 +79,7 @@ class MainActivityTest {
         screen.onNodeWithText("Inspect").performClick()
         screen.onNodeWithContentDescription("3D view of Phone").assertIsDisplayed()
 
-        screen.onNodeWithText("Turn left").performClick()
+        screen.onNodeWithContentDescription("Turn left").performClick()
         screen.onNodeWithText("Equip").performClick()
 
         assertEquals("org.dialer", shadowOf(application).nextStartedActivity.component?.packageName)

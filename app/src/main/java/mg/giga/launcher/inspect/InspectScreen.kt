@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.messages.WaitingMessage
 import mg.giga.launcher.messages.WaitingMessageList
+import mg.giga.launcher.ui.components.ArrowButton
+import mg.giga.launcher.ui.components.ArrowDirection
 import mg.giga.launcher.ui.components.MetalButton
 import mg.giga.launcher.ui.components.ScreenFrame
 import mg.giga.launcher.ui.components.rememberItemPicture
@@ -72,8 +75,8 @@ fun InspectScreen(
 @Composable
 private fun TurnButtons(onTurned: (turnChange: Float) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetalButton("Turn left", { onTurned(-Rotation.EIGHTH_TURN) }, Modifier.weight(1f))
-        MetalButton("Turn right", { onTurned(Rotation.EIGHTH_TURN) }, Modifier.weight(1f))
+        ArrowButton(ArrowDirection.Left, "Turn left", { onTurned(-Rotation.EIGHTH_TURN) }, Modifier.weight(1f).height(44.dp))
+        ArrowButton(ArrowDirection.Right, "Turn right", { onTurned(Rotation.EIGHTH_TURN) }, Modifier.weight(1f).height(44.dp))
     }
 }
 

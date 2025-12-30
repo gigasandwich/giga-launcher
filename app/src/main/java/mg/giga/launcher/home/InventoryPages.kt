@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -38,6 +37,8 @@ import kotlinx.coroutines.launch
 import mg.giga.launcher.inventory.SLOTS_PER_PAGE
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.items.findItem
+import mg.giga.launcher.ui.components.ArrowButton
+import mg.giga.launcher.ui.components.ArrowDirection
 import mg.giga.launcher.ui.components.ItemImage
 import mg.giga.launcher.ui.components.sunkenScreen
 import mg.giga.launcher.ui.theme.LocalPalette
@@ -101,7 +102,7 @@ private fun PageArrows(pagerState: PagerState) {
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PageArrow("<", "Previous page", isEnabled = currentPage > 0) { turnTo(currentPage - 1) }
+        ArrowButton(ArrowDirection.Left, "Previous page", { turnTo(currentPage - 1) }, isEnabled = currentPage > 0)
         Text(
             text = "Page ${currentPage + 1} of ${pagerState.pageCount}",
             style = MaterialTheme.typography.titleSmall,
@@ -109,21 +110,12 @@ private fun PageArrows(pagerState: PagerState) {
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
-        PageArrow(">", "Next page", isEnabled = currentPage < pagerState.pageCount - 1) { turnTo(currentPage + 1) }
-    }
-}
-
-@Composable
-private fun PageArrow(symbol: String, description: String, isEnabled: Boolean, onClick: () -> Unit) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .sizeIn(minWidth = 40.dp, minHeight = 36.dp)
-            .alpha(if (isEnabled) 1f else 0.38f)
-            .clickable(enabled = isEnabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
-    ) {
-        Text(text = symbol, style = MaterialTheme.typography.titleLarge)
+        ArrowButton(
+            direction = ArrowDirection.Right,
+            description = "Next page",
+            onClick = { turnTo(currentPage + 1) },
+            isEnabled = currentPage < pagerState.pageCount - 1,
+        )
     }
 }
 
