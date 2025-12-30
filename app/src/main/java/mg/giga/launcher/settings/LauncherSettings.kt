@@ -3,7 +3,6 @@ package mg.giga.launcher.settings
 import kotlinx.serialization.Serializable
 import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.apps.AppRole
-import mg.giga.launcher.combos.Combo
 import mg.giga.launcher.items.CustomItem
 import mg.giga.launcher.items.ItemChanges
 import mg.giga.launcher.security.ProtectedCode
@@ -18,7 +17,6 @@ data class LauncherSettings(
     val hasScanlines: Boolean = true,
     val itemChanges: Map<AppId, ItemChanges> = emptyMap(),
     val customItems: List<CustomItem> = emptyList(),
-    val combos: List<Combo> = emptyList(),
     val preferredApps: Map<AppRole, AppId> = emptyMap(),
     val otherLauncherId: AppId? = null,
     val ownImageFileNames: List<String> = emptyList(),

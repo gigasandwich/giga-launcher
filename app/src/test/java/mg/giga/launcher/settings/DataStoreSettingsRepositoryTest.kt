@@ -7,7 +7,6 @@ import java.io.File
 import kotlinx.coroutines.test.runTest
 import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.apps.AppRole
-import mg.giga.launcher.combos.Combo
 import mg.giga.launcher.items.CustomAction
 import mg.giga.launcher.items.CustomItem
 import mg.giga.launcher.items.Disguise
@@ -48,7 +47,6 @@ class DataStoreSettingsRepositoryTest {
                 calculator to ItemChanges(name = "Sums", picture = ItemPicture.OwnImage("picture.png")),
             ),
             customItems = listOf(CustomItem(AppId("note"), "Diary", "", null, CustomAction.ReadNote("Buy milk"))),
-            combos = listOf(Combo(maps, calculator, listOf(maps))),
             preferredApps = mapOf(AppRole.Messages to maps),
             protectedCode = ProtectedCode(salt = listOf(1), hash = listOf(2)),
         )

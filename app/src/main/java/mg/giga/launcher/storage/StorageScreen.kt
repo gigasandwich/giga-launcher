@@ -23,8 +23,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mg.giga.launcher.apps.AppId
-import mg.giga.launcher.combos.Combo
-import mg.giga.launcher.combos.ItemPair
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Hiding
 import mg.giga.launcher.items.Item
@@ -46,8 +44,6 @@ data class StorageActions(
     val onDrop: (AppId) -> Unit = {},
     val onEdit: (Item) -> Unit = {},
     val onTabChosen: (StorageTab) -> Unit = {},
-    val onComboSaved: (ItemPair, List<AppId>) -> String = { _, _ -> "" },
-    val onComboDeleted: (Combo) -> Unit = {},
     val onShowHiddenApps: () -> Unit = {},
     val onHideAnApp: () -> Unit = {},
     val onCreateItem: () -> Unit = {},
@@ -59,7 +55,6 @@ fun StorageScreen(
     screen: LauncherScreen.Storage,
     items: List<Item>,
     inventory: Inventory,
-    combos: List<Combo>,
     actions: StorageActions,
     modifier: Modifier = Modifier,
 ) {
@@ -67,7 +62,6 @@ fun StorageScreen(
         ChoiceButtons(StorageTab.entries.map { Choice(it, it.name) }, screen.tab, actions.onTabChosen)
         when (screen.tab) {
             StorageTab.Apps -> StoredItems(items, inventory, actions)
-            StorageTab.Combos -> CombosTab(items, combos, actions.onComboSaved, actions.onComboDeleted)
             StorageTab.Hidden -> HiddenItems(items, inventory, screen.areHiddenAppsVisible, actions)
         }
         MetalButton("Back", actions.onClose, Modifier.fillMaxWidth())

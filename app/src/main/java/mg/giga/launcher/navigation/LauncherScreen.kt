@@ -26,7 +26,7 @@ sealed interface LauncherScreen {
     data object CreateItem : LauncherScreen
 }
 
-enum class StorageTab { Apps, Combos, Hidden }
+enum class StorageTab { Apps, Hidden }
 
 sealed interface CodePurpose {
     data class OpenItem(val itemId: AppId) : CodePurpose

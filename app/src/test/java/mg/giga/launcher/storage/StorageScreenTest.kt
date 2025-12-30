@@ -98,7 +98,6 @@ class StorageScreenTest {
                 screen = openedScreen,
                 items = listOf(camera, maps, secret),
                 inventory = Inventory().pickUp(camera.id),
-                combos = emptyList(),
                 actions = StorageActions(onPickUp = pickedUpApps::add, onDrop = droppedApps::add),
             )
         }

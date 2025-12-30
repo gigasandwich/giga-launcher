@@ -6,8 +6,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import mg.giga.launcher.apps.AppId
 import mg.giga.launcher.apps.AppRole
-import mg.giga.launcher.combos.ComboRules
-import mg.giga.launcher.combos.ItemPair
+import mg.giga.launcher.hiding.ItemPair
+import mg.giga.launcher.hiding.findItemHiddenBehind
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Disguise
 import mg.giga.launcher.items.Hiding
@@ -103,11 +103,11 @@ class ItemEditor(
         is Hiding.BehindCode -> if (hiding.disguise.name.isBlank()) "Give it a fake name." else null
         is Hiding.BehindCombination -> {
             val pair = ItemPair(hiding.firstItemId, hiding.secondItemId)
-            val comboRules = ComboRules(itemCatalog.items.value, settings.value.value?.combos.orEmpty())
+            val itemAlreadyThere = itemCatalog.items.value.findItemHiddenBehind(pair)
             when {
                 pair.firstItemId == pair.secondItemId -> "Pick two different items."
                 item.id in listOf(pair.firstItemId, pair.secondItemId) -> "It can't open itself."
-                comboRules.isPairTaken(pair, exceptItemId = item.id) -> "That pair is already used."
+                itemAlreadyThere != null && itemAlreadyThere.id != item.id -> "That pair is already used."
                 else -> null
             }
         }

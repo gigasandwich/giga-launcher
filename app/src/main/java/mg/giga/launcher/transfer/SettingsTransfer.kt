@@ -90,9 +90,6 @@ private fun LauncherSettings.withoutHiddenApps(): LauncherSettings {
     return copy(
         itemChanges = sharedChanges,
         customItems = sharedCustomItems,
-        combos = combos.filterNot { combo ->
-            (combo.openedItemIds + combo.firstItemId + combo.secondItemId).any { it in hiddenItemIds }
-        },
         ownImageFileNames = ownImageFileNames.filter { it in sharedPictures || it == portraitFileName },
     )
 }

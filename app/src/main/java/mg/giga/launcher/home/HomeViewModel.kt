@@ -13,9 +13,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import mg.giga.launcher.battery.BatteryMonitor
-import mg.giga.launcher.combos.CombinationResult
-import mg.giga.launcher.combos.ComboRules
-import mg.giga.launcher.combos.ItemPair
+import mg.giga.launcher.hiding.ItemPair
+import mg.giga.launcher.hiding.findItemHiddenBehind
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Item
 import mg.giga.launcher.messages.MessageInbox
@@ -31,7 +30,7 @@ import mg.giga.launcher.state.SavedState
 class HomeViewModel(
     private val itemCatalog: ItemCatalog,
     private val inventory: SavedState<Inventory>,
-    private val settings: SavedState<LauncherSettings>,
+    settings: SavedState<LauncherSettings>,
     private val itemLauncher: ItemLauncher,
     private val messageBoard: MessageBoard,
     private val batteryMonitor: BatteryMonitor,
@@ -142,12 +141,8 @@ class HomeViewModel(
         clearSelection()
         if (firstItemId == null || secondItemId == null || firstItemId == secondItemId) return
 
-        val comboRules = ComboRules(currentState.items, settings.value.value?.combos.orEmpty())
-        when (val result = comboRules.combine(ItemPair(firstItemId, secondItemId))) {
-            is CombinationResult.Opens -> result.items.forEach(itemLauncher::launch)
-            CombinationResult.DoesNotFit -> messageBoard.show("These two do not fit together.")
-            CombinationResult.NeedsCode -> messageBoard.show("One of those is locked.")
-        }
+        val hiddenItem = currentState.items.findItemHiddenBehind(ItemPair(firstItemId, secondItemId))
+        if (hiddenItem == null) messageBoard.show("These two do not fit together.") else itemLauncher.launch(hiddenItem)
     }
 
     private fun openStorageFor(slotIndex: Int) {

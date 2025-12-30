@@ -85,7 +85,6 @@ fun LauncherContent(
                         screen = screen,
                         items = uiState.items,
                         inventory = uiState.inventory,
-                        combos = settings.combos,
                         actions = createStorageActions(appContainer, screen),
                         modifier = screenModifier,
                     )
@@ -157,8 +156,6 @@ private fun createStorageActions(appContainer: AppContainer, screen: LauncherScr
             navigator.open(if (item.isHidden) LauncherScreen.EditHiding(item.id) else LauncherScreen.EditItem(item.id))
         },
         onTabChosen = { tab -> navigator.replaceCurrent(screen.copy(tab = tab)) },
-        onComboSaved = appContainer.storageKeeper::saveCombo,
-        onComboDeleted = appContainer.storageKeeper::deleteCombo,
         onShowHiddenApps = { navigator.open(LauncherScreen.EnterCode(CodePurpose.ShowHiddenApps)) },
         onHideAnApp = { navigator.open(LauncherScreen.ChooseAppToHide) },
         onCreateItem = { navigator.open(LauncherScreen.CreateItem) },

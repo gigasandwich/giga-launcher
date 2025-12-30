@@ -56,7 +56,7 @@ fun TransferSection(actions: TransferActions) {
 @Composable
 private fun ImportQuestion(sharedSetup: SharedSetup, actions: TransferActions) {
     val itemCount = sharedSetup.slots.count { it != null }
-    Text(text = "This replaces your look, names and combos. It carries $itemCount items.")
+    Text(text = "This replaces your look and names. It carries $itemCount items.")
     if (sharedSetup.linkAddresses.isNotEmpty()) {
         Text(text = "It has items that open these links:")
         sharedSetup.linkAddresses.forEach { Text(text = it) }
@@ -74,7 +74,7 @@ private fun ResetQuestion(onReset: () -> Unit) {
         MetalButton("Reset everything", { isAsking = true }, Modifier.fillMaxWidth())
         return
     }
-    Text(text = "Names, pictures, combos and your code are erased. Hidden apps become visible.")
+    Text(text = "Names, pictures and your code are erased. Hidden apps become visible.")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MetalButton("Erase", { isAsking = false; onReset() }, Modifier.weight(1f), isHighlighted = true)
         MetalButton("Keep", { isAsking = false }, Modifier.weight(1f))

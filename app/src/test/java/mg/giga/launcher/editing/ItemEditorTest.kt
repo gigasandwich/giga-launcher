@@ -1,9 +1,9 @@
 package mg.giga.launcher.editing
 
 import mg.giga.launcher.apps.AppRole
-import mg.giga.launcher.combos.Combo
 import mg.giga.launcher.inventory.Inventory
 import mg.giga.launcher.items.Hiding
+import mg.giga.launcher.items.ItemChanges
 import mg.giga.launcher.items.findItem
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
@@ -83,9 +83,8 @@ class ItemEditorTest {
     @Test
     fun `a pair that already opens something can't hide an app`() {
         chooseCode()
-        launcher.settings.change {
-            it.copy(combos = listOf(Combo(launcher.camera, launcher.phone, listOf(launcher.phone))))
-        }
+        val samePair = Hiding.BehindCombination(launcher.camera, launcher.phone)
+        launcher.settings.change { it.withItemChanges(launcher.phone, ItemChanges(hiding = samePair)) }
 
         hideMapsBehindPhoneAndCamera()
 

@@ -4,8 +4,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import mg.giga.launcher.combos.Combo
 import mg.giga.launcher.inventory.Inventory
+import mg.giga.launcher.items.Hiding
+import mg.giga.launcher.items.ItemChanges
 import mg.giga.launcher.messages.NotificationInbox
 import mg.giga.launcher.navigation.CodePurpose
 import mg.giga.launcher.navigation.LauncherScreen
@@ -113,10 +114,9 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `combining two items opens what the user chose`() {
-        launcher.settings.change {
-            it.copy(combos = listOf(Combo(launcher.phone, launcher.camera, listOf(launcher.maps))))
-        }
+    fun `combining two items opens the app hidden behind them`() {
+        val hiding = Hiding.BehindCombination(launcher.phone, launcher.camera)
+        launcher.settings.change { it.withItemChanges(launcher.maps, ItemChanges(hiding = hiding)) }
         viewModel.tapSlot(0)
         viewModel.startCombiningSelectedItem()
 
@@ -127,7 +127,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `two items without a combo don't fit`() {
+    fun `two items with nothing behind them don't fit`() {
         viewModel.tapSlot(0)
         viewModel.startCombiningSelectedItem()
 
